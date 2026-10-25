@@ -1,0 +1,100 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class UserTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_la_password_se_guarda_como_hash_bcrypt(): void
+    {
+        $user = User::create([
+            'nombre_completo' => 'Juan Pérez',
+            'correo' => 'juan@example.com',
+            'password' => Hash::make('Password123'),
+            'rol' => 'cliente',
+        ]);
+
+        $this->assertNotEquals('Password123', $user->password);
+        $this->assertTrue(Hash::check('Password123', $user->password));
+    }
+
+    public function test_es_administrador(): void
+    {
+        $administrador = User::create([
+            'nombre_completo' => 'Admin',
+            'correo' => 'admin@example.com',
+            'password' => Hash::make('Password123'),
+            'rol' => 'administrador',
+        ]);
+
+        $cliente = User::create([
+            'nombre_completo' => 'Cliente',
+            'correo' => 'cliente@example.com',
+            'password' => Hash::make('Password123'),
+            'rol' => 'cliente',
+        ]);
+
+        $this->assertTrue($administrador->esAdministrador());
+        $this->assertFalse($cliente->esAdministrador());
+    }
+
+    public function test_cuenta_bloqueada(): void
+    {
+        $user = User::create([
+            'nombre_completo' => 'Juan Pérez',
+            'correo' => 'juan@example.com',
+            'password' => Hash::make('Password123'),
+            'rol' => 'cliente',
+        ]);
+
+        $this->assertFalse($user->estaBloqueada());
+
+        $user->bloqueado_hasta = now()->addMinutes(15);
+        $user->save();
+
+        $this->assertTrue($user->estaBloqueada());
+
+        $user->bloqueado_hasta = now()->subMinutes(15);
+        $user->save();
+
+        $this->assertFalse($user->estaBloqueada());
+    }
+
+    public function test_incremento_y_reinicio_de_intentos_fallidos(): void
+    {
+        $user = User::create([
+            'nombre_completo' => 'Juan Pérez',
+            'correo' => 'juan@example.com',
+            'password' => Hash::make('Password123'),
+            'rol' => 'cliente',
+        ]);
+
+        $user->registrarIntentoFallido();
+        $user->registrarIntentoFallido();
+
+        $this->assertEquals(2, $user->intentos_fallidos);
+        $this->assertFalse($user->estaBloqueada());
+
+        // Al alcanzar el máximo de intentos fallidos se bloquea la cuenta.
+        $user->registrarIntentoFallido();
+        $user->registrarIntentoFallido();
+        $user->registrarIntentoFallido();
+
+        $this->assertEquals(5, $user->intentos_fallidos);
+        $this->assertNotNull($user->bloqueado_hasta);
+        $this->assertTrue($user->estaBloqueada());
+
+        // Al iniciar sesión correctamente se reinician los intentos.
+        $user->reiniciarIntentosFallidos();
+
+        $this->assertEquals(0, $user->intentos_fallidos);
+        $this->assertNull($user->bloqueado_hasta);
+        $this->assertFalse($user->estaBloqueada());
+    }
+}
