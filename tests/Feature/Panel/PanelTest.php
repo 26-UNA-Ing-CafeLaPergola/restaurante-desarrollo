@@ -16,6 +16,14 @@ class PanelTest extends TestCase
         $this->get('/panel')->assertRedirect('/login');
     }
 
+    public function test_invitado_a_panel_es_redirigido_con_mensaje_neutro_y_no_de_sesion_expirada(): void
+    {
+        $response = $this->get('/panel');
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHas('mensaje', 'Inicia sesión para continuar.');
+    }
+
     public function test_panel_muestra_nombre_y_rol_del_usuario(): void
     {
         $user = User::create([

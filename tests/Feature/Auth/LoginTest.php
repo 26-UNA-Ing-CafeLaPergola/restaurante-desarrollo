@@ -144,4 +144,39 @@ class LoginTest extends TestCase
         $response->assertRedirect('/login');
         $this->assertGuest();
     }
+
+    public function test_la_vista_de_login_contiene_token_csrf_y_formulario_post(): void
+    {
+        $response = $this->get(route('login'));
+
+        $response->assertOk();
+        $response->assertSee('name="_token"', false);
+        $response->assertSee('method="POST"', false);
+    }
+
+    public function test_login_de_navegador_obtiene_token_de_sesion_y_redirige_a_panel(): void
+    {
+        $user = User::create([
+            'nombre_completo' => 'Cliente Test',
+            'correo' => 'cliente@test.com',
+            'password' => Hash::make('Password123'),
+            'rol' => 'cliente',
+        ]);
+
+        // Flujo de navegador: primero se obtiene la página, se toma el token
+        // CSRF de la sesión y luego se envía el formulario de login.
+        $response = $this->get(route('login'));
+        $response->assertOk();
+
+        $token = $this->app['session']->token();
+
+        $response = $this->post(route('login'), [
+            '_token' => $token,
+            'correo' => $user->correo,
+            'password' => 'Password123',
+        ]);
+
+        $response->assertRedirect('/panel');
+        $this->assertAuthenticatedAs($user);
+    }
 }
