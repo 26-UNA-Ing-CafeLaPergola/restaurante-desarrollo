@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class AdminUsuarioSeeder extends Seeder
 {
@@ -19,7 +20,7 @@ class AdminUsuarioSeeder extends Seeder
         $password = env('ADMIN_PASSWORD');
 
         if (empty($correo) || empty($password)) {
-            return;
+            throw new RuntimeException('No se pudieron leer las credenciales del administrador. Configure ADMIN_CORREO y ADMIN_PASSWORD en el archivo .env.');
         }
 
         User::firstOrCreate(
