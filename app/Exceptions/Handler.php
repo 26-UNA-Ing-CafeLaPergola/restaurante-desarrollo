@@ -50,8 +50,10 @@ class Handler extends ExceptionHandler
     /**
      * Render an exception into an HTTP response.
      *
-     * Cuando no hay sesión activa (p. ej. sesión expirada por inactividad)
-     * se redirige al login mostrando un mensaje.
+     * Cuando no hay sesión activa se redirige al login. Para invitados se usa
+     * un mensaje neutro ("Inicia sesión para continuar."); solo si existe un
+     * usuario autenticado en sesión se informa sobre una posible expiración
+     * por inactividad.
      *
      * @param  \Illuminate\Http\Request  $request
      * @return mixed
@@ -59,7 +61,11 @@ class Handler extends ExceptionHandler
     public function render($request, Throwable $e)
     {
         if ($e instanceof AuthenticationException && ! $request->expectsJson()) {
-            return redirect()->guest(route('login'))->with('mensaje', 'Su sesión ha expirado por inactividad. Por favor, inicia sesión de nuevo.');
+            $mensaje = is_null(auth()->user())
+                ? 'Inicia sesión para continuar.'
+                : 'Su sesión ha expirado por inactividad. Por favor, inicia sesión de nuevo.';
+
+            return redirect()->guest(route('login'))->with('mensaje', $mensaje);
         }
 
         return parent::render($request, $e);
