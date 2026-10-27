@@ -17,7 +17,7 @@ class LoginController extends Controller
     public function showLoginForm()
     {
         if (Auth::check()) {
-            return redirect()->route('panel');
+            return redirect()->route($user->rol === 'administrador' ? 'admin.usuarios' : 'cliente.inicio');
         }
 
         return view('auth.login');
@@ -44,6 +44,8 @@ class LoginController extends Controller
         }
 
         if (Auth::attempt($credentials, false)) {
+            $request->session()->regenerate();
+
             $user = Auth::user();
             $user->reiniciarIntentosFallidos();
 

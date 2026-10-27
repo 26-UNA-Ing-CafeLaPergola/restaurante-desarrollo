@@ -24,8 +24,12 @@ class RegistroTest extends TestCase
             'rol' => 'administrador',
         ]);
 
-        $response->assertRedirect('/panel');
+        $response->assertRedirect(route('cliente.inicio'));
         $this->assertAuthenticated();
+
+        $this->get(route('cliente.inicio'))
+            ->assertOk()
+            ->assertSee('Nuevo Cliente');
 
         $this->assertDatabaseHas('users', [
             'correo' => 'nuevo@example.com',

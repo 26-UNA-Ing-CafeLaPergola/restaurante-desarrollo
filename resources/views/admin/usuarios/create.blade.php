@@ -1,66 +1,25 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nuevo usuario - Restaurante</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-    <div class="container py-4">
-        <div class="card shadow-sm mx-auto" style="max-width: 560px;">
-            <div class="card-body">
-                <h3 class="card-title mb-3">Crear usuario interno</h3>
+@extends('layouts.cafe')
 
-                <form action="{{ route('admin.usuarios.store') }}" method="POST">
-                    @csrf
+@section('title', 'Añadir usuario')
 
-                    <div class="mb-3">
-                        <label for="nombre_completo" class="form-label">Nombre completo</label>
-                        <input type="text" class="form-control @error('nombre_completo') is-invalid @enderror" id="nombre_completo" name="nombre_completo" value="{{ old('nombre_completo') }}" required maxlength="120">
-                        @error('nombre_completo')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
+@section('hero')
+    <div class="eyebrow">Equipo La Pérgola</div><h1>Una nueva persona en la mesa.</h1><p>Completa los datos para crear una cuenta y asignar su acceso.</p>
+@endsection
 
-                    <div class="mb-3">
-                        <label for="correo" class="form-label">Correo</label>
-                        <input type="email" class="form-control @error('correo') is-invalid @enderror" id="correo" name="correo" value="{{ old('correo') }}" required autocomplete="email">
-                        @error('correo')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="password" class="form-label">Contraseña</label>
-                        <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" required autocomplete="new-password">
-                        @error('password')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                        <div class="form-text">Mínimo 8 caracteres, con al menos una letra y un número.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="rol" class="form-label">Rol</label>
-                        <select class="form-select @error('rol') is-invalid @enderror" id="rol" name="rol" required>
-                            <option value="">Selecciona un rol</option>
-                            <option value="administrador">Administrador</option>
-                            <option value="mesero">Mesero</option>
-                            <option value="cocina">Cocina</option>
-                        </select>
-                        @error('rol')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100">Crear usuario</button>
-                </form>
-
-                <p class="text-center mt-3 mb-0">
-                    <a href="{{ route('admin.usuarios') }}">Volver al listado</a>
-                </p>
+@section('content')
+    <section class="panel" style="max-width:820px;margin-inline:auto">
+        <div class="panel-head"><div><h2>Crear cuenta</h2><p class="subtle">Los campos marcados son necesarios para dar acceso.</p></div><a href="{{ route('admin.usuarios') }}" class="button button-light">← Volver al equipo</a></div>
+        @if ($errors->any())<div class="alert alert-error">Revisa los campos marcados antes de continuar.</div>@endif
+        <form action="{{ route('admin.usuarios.store') }}" method="POST">@csrf
+            <div class="form-grid">
+                <div class="field"><label for="nombre_completo">Nombre completo</label><input id="nombre_completo" name="nombre_completo" value="{{ old('nombre_completo') }}" required maxlength="120">@error('nombre_completo')<div class="error">{{ $message }}</div>@enderror</div>
+                <div class="field"><label for="correo">Correo electrónico</label><input id="correo" type="email" name="correo" value="{{ old('correo') }}" required>@error('correo')<div class="error">{{ $message }}</div>@enderror</div>
+                <div class="field"><label for="telefono">Teléfono</label><input id="telefono" name="telefono" value="{{ old('telefono') }}" maxlength="20">@error('telefono')<div class="error">{{ $message }}</div>@enderror</div>
+                <div class="field"><label for="rol">Tipo de cuenta</label><select id="rol" name="rol" required><option value="">Selecciona un rol</option>@foreach (['administrador' => 'Administrador', 'mesero' => 'Salón', 'cocina' => 'Cocina', 'cliente' => 'Cliente'] as $value => $label)<option value="{{ $value }}" @selected(old('rol') === $value)>{{ $label }}</option>@endforeach</select>@error('rol')<div class="error">{{ $message }}</div>@enderror</div>
+                <div class="field full"><label for="direccion">Dirección</label><input id="direccion" name="direccion" value="{{ old('direccion') }}" maxlength="255">@error('direccion')<div class="error">{{ $message }}</div>@enderror</div>
+                <div class="field full"><label for="password">Contraseña temporal</label><input id="password" type="password" name="password" required autocomplete="new-password"><div class="field-hint">Mínimo 8 caracteres, con al menos una letra y un número.</div>@error('password')<div class="error">{{ $message }}</div>@enderror</div>
             </div>
-        </div>
-    </div>
-</body>
-</html>
+            <button class="button" type="submit">Crear cuenta</button>
+        </form>
+    </section>
+@endsection

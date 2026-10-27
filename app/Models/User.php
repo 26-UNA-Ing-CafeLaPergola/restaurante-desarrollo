@@ -50,11 +50,6 @@ class User extends Authenticatable
     /**
      * El identificador de autenticación es el correo (en lugar del email).
      */
-    public function getAuthIdentifierName()
-    {
-        return 'correo';
-    }
-
     /**
      * El modelo usa la columna "password" para la contraseña (bcrypt).
      */

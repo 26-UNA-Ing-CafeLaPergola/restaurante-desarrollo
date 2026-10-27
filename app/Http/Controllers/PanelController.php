@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
 
 class PanelController extends Controller
 {
     /**
      * Panel mínimo post-login: muestra el nombre y el rol del usuario.
      */
-    public function index(): View
+    public function index(): RedirectResponse
     {
         $user = auth()->user();
 
@@ -19,8 +17,6 @@ class PanelController extends Controller
             return redirect()->route('login');
         }
 
-        return view('panel', [
-            'user' => $user,
-        ]);
+        return redirect()->route($user->rol === 'administrador' ? 'admin.usuarios' : 'cliente.inicio');
     }
 }

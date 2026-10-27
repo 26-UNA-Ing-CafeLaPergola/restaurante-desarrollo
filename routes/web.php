@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
-});
+})->name('welcome');
 
 // Autenticación
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -32,9 +32,17 @@ Route::post('/registro', [RegistroController::class, 'store'])->name('registro.s
 Route::middleware(['auth'])->group(function () {
     Route::get('/panel', [PanelController::class, 'index'])->name('panel');
 
+    Route::get('/mi-cuenta', function () {
+        abort_unless(auth()->user()->rol === 'cliente', 403);
+        return view('cliente.inicio', ['user' => auth()->user()]);
+    })->name('cliente.inicio');
+
     Route::middleware('rol:administrador')->group(function () {
         Route::get('/admin/usuarios', [UsuarioController::class, 'index'])->name('admin.usuarios');
         Route::get('/admin/usuarios/create', [UsuarioController::class, 'create'])->name('admin.usuarios.create');
         Route::post('/admin/usuarios', [UsuarioController::class, 'store'])->name('admin.usuarios.store');
+        Route::get('/admin/usuarios/{usuario}/edit', [UsuarioController::class, 'edit'])->name('admin.usuarios.edit');
+        Route::put('/admin/usuarios/{usuario}', [UsuarioController::class, 'update'])->name('admin.usuarios.update');
+        Route::delete('/admin/usuarios/{usuario}', [UsuarioController::class, 'destroy'])->name('admin.usuarios.destroy');
     });
 });

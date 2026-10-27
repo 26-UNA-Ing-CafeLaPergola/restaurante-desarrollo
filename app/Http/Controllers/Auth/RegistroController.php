@@ -41,6 +41,6 @@ class RegistroController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('panel');
+        return redirect()->route('cliente.inicio');
     }
 }

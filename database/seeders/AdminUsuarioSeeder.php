@@ -23,12 +23,14 @@ class AdminUsuarioSeeder extends Seeder
             throw new RuntimeException('No se pudieron leer las credenciales del administrador. Configure ADMIN_CORREO y ADMIN_PASSWORD en el archivo .env.');
         }
 
-        User::firstOrCreate(
+        User::updateOrCreate(
             ['correo' => $correo],
             [
                 'nombre_completo' => env('ADMIN_NOMBRE', 'Administrador'),
                 'password' => Hash::make($password),
                 'rol' => 'administrador',
+                'intentos_fallidos' => 0,
+                'bloqueado_hasta' => null,
             ]
         );
     }

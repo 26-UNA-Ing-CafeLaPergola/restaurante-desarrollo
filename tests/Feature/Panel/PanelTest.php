@@ -24,7 +24,7 @@ class PanelTest extends TestCase
         $response->assertSessionHas('mensaje', 'Inicia sesión para continuar.');
     }
 
-    public function test_panel_muestra_nombre_y_rol_del_usuario(): void
+    public function test_cliente_es_enviado_a_su_espacio_personal(): void
     {
         $user = User::create([
             'nombre_completo' => 'Cliente Panel',
@@ -35,7 +35,10 @@ class PanelTest extends TestCase
 
         $response = $this->actingAs($user)->get('/panel');
 
-        $response->assertOk();
-        $response->assertSee('Cliente Panel');
+        $response->assertRedirect(route('cliente.inicio'));
+
+        $this->get(route('cliente.inicio'))
+            ->assertOk()
+            ->assertSee('Cliente Panel');
     }
 }

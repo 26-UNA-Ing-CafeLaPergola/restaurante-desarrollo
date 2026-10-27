@@ -23,7 +23,9 @@ class CrearUsuarioRequest extends FormRequest
             'nombre_completo' => ['required', 'string', 'max:120'],
             'correo' => ['required', 'string', 'email:rfc', 'max:150', 'unique:users,correo'],
             'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/'],
-            'rol' => ['required', 'string', 'in:administrador,mesero,cocina'],
+            'rol' => ['required', 'string', 'in:administrador,mesero,cocina,cliente'],
+            'telefono' => ['nullable', 'string', 'max:20'],
+            'direccion' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -43,7 +45,7 @@ class CrearUsuarioRequest extends FormRequest
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'password.regex' => 'La contraseña debe contener al menos una letra y un número.',
             'rol.required' => 'El rol es obligatorio.',
-            'rol.in' => 'El rol debe ser administrador, mesero o cocina.',
+            'rol.in' => 'Selecciona un rol válido.',
         ];
     }
 }
