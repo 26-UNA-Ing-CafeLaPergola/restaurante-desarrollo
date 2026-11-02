@@ -13,3 +13,8 @@ storage/*.key
 docker-compose.override.yaml
 /public/build
 /public/hot
+
+/bootstrap/cache/*.php
+/storage/logs/*
+phpunit-results.xml
+.phpunit.result.cache
