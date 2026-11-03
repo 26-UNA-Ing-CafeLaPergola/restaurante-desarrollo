@@ -22,6 +22,7 @@ class User extends Authenticatable
         'telefono',
         'direccion',
         'rol',
+        'activo',
         'intentos_fallidos',
         'bloqueado_hasta',
     ];
@@ -45,6 +46,7 @@ class User extends Authenticatable
         'correo_verified_at' => 'datetime',
         'bloqueado_hasta' => 'datetime',
         'intentos_fallidos' => 'integer',
+        'activo' => 'boolean',
     ];
 
     /**
@@ -72,6 +74,17 @@ class User extends Authenticatable
     public function esAdministrador()
     {
         return $this->rol === 'administrador';
+    }
+
+    /**
+     * Determina si la cuenta está habilitada para iniciar sesión.
+     *
+     * Si la columna no existe o viene nula se considera activa, de modo que
+     * los registros anteriores a la migración siguen funcionando.
+     */
+    public function estaActivo()
+    {
+        return (bool) ($this->activo ?? true);
     }
 
     /**

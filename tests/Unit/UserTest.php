@@ -44,6 +44,28 @@ class UserTest extends TestCase
         $this->assertFalse($cliente->esAdministrador());
     }
 
+    public function test_la_cuenta_esta_activa_por_defecto_y_respeta_el_valor_asignado(): void
+    {
+        $user = User::create([
+            'nombre_completo' => 'Juan Pérez',
+            'correo' => 'juan@example.com',
+            'password' => Hash::make('Password123'),
+            'rol' => 'cliente',
+        ]);
+
+        $this->assertTrue($user->estaActivo());
+
+        $user->activo = false;
+        $user->save();
+
+        $this->assertFalse($user->estaActivo());
+
+        $user->activo = true;
+        $user->save();
+
+        $this->assertTrue($user->estaActivo());
+    }
+
     public function test_cuenta_bloqueada(): void
     {
         $user = User::create([

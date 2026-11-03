@@ -17,7 +17,7 @@ class LoginController extends Controller
     public function showLoginForm()
     {
         if (Auth::check()) {
-            return redirect()->route($user->rol === 'administrador' ? 'admin.usuarios' : 'cliente.inicio');
+            return redirect()->route(Auth::user()->esAdministrador() ? 'admin.usuarios' : 'cliente.inicio');
         }
 
         return view('auth.login');
@@ -40,6 +40,12 @@ class LoginController extends Controller
 
             return redirect()->route('login')->withErrors([
                 'correo' => 'Su cuenta está bloqueada. Inténtalo de nuevo en '.$minutosRestantes.' minutos.',
+            ])->withInput(['correo' => $request->correo]);
+        }
+
+        if ($user && ! $user->estaActivo()) {
+            return redirect()->route('login')->withErrors([
+                'correo' => 'Su cuenta está desactivada. Contacta con el administrador del restaurante.',
             ])->withInput(['correo' => $request->correo]);
         }
 
