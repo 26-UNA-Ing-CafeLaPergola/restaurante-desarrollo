@@ -81,11 +81,9 @@ pipeline {
         PATH = "C:\\Program Files\\Git\\cmd;C:\\xampp-windows-x64-8.2.12-0-VS16\\xampp\\php;C:\\ProgramData\\ComposerSetup\\bin;${env.PATH}"
         COMPOSER_HOME      = 'C:\\ProgramData\\Jenkins\\composer-home'
 
-        // Base de datos de pruebas (usuario y clave llegan por credencial)
-        DB_CONNECTION      = 'mysql'
-        DB_HOST            = '127.0.0.1'
-        DB_PORT            = '3306'
-        DB_DATABASE        = 'restaurante_test'
+        // La base de datos de pruebas se define en phpunit.xml y .env.testing.
+        // No se exportan DB_* de forma global: si se hiciera, sobreescribirian el
+        // .env propio de staging/produccion al ejecutar artisan durante el despliegue.
     }
 
     stages {
