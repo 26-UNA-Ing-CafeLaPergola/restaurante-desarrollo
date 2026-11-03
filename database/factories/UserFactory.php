@@ -30,6 +30,7 @@ class UserFactory extends Factory
             'telefono' => fake()->regexify('[0-9+\-\s]{0,20}'),
             'direccion' => fake()->address(),
             'rol' => 'cliente',
+            'activo' => true,
             'intentos_fallidos' => 0,
             'bloqueado_hasta' => null,
         ];

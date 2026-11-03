@@ -46,25 +46,33 @@ pipeline {
     }
 
     environment {
-        // Repositorios (organización de GitHub)
+        // Repositorio (organización de GitHub)
         REPO_DESARROLLO    = 'https://github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git'
-        REPO_PRUEBAS       = 'https://github.com/26-UNA-Ing-CafeLaPergola/restaurante-pruebas.git'
 
         // IDs de credenciales guardadas en Jenkins (nunca contraseñas en este archivo)
         GIT_CREDENTIALS    = 'github-credentials'
         DB_TEST_CRED       = 'db-test-credentials'
         DB_STAGING_CRED    = 'db-staging-credentials'
         STAGING_ADMIN_CRED = 'staging-admin-credentials'
+        FTP_STAGING_CRED   = 'ftp-staging-credentials'
+        FTP_PROD_CRED      = 'ftp-prod-credentials'
 
-        // Nombres de las conexiones configuradas en Publish over FTP
-        FTP_STAGING        = 'ftp-test-credentials'
-        FTP_PROD           = 'ftp-prod-credentials'
+        // Servidor FTP (las credenciales se inyectan desde Jenkins)
+        FTP_STAGING_URL    = 'ftp://127.0.0.1'
+        FTP_PROD_URL       = 'ftp://127.0.0.1'
+        FTP_STAGING_DIR    = '/staging'
+        FTP_PROD_DIR       = '/produccion'
+        FTP_USE_SSL        = 'false'
 
         // Ambientes
         URL_STAGING        = 'http://127.0.0.1:8091'
         URL_PROD           = 'http://127.0.0.1:8092'
         DIR_STAGING        = 'C:/ftp/staging'
         DIR_PROD           = 'C:/ftp/produccion'
+
+        // Selenium Server instalado en la máquina de Jenkins
+        SELENIUM_URL       = 'http://127.0.0.1:4444'
+        SELENIUM_JAR       = 'C:\\selenium\\selenium-server-4.51.0.jar'
 
         // Destinatarios del correo (separar con comas: equipo y profesor)
         NOTIFY_LIST        = 'keylor.garcia.corrales@est.una.ac.cr'
@@ -192,11 +200,10 @@ pipeline {
                     bat '''
                         git config user.email "jenkins@ci.local" || exit /b 1
                         git config user.name "Jenkins CI" || exit /b 1
-                        git fetch https://%GIT_USER%:%GIT_TOKEN%@github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git +main:refs/remotes/origin/main || exit /b 1
+                        git fetch https://%GIT_USER%:%GIT_TOKEN%@github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git +refs/heads/*:refs/remotes/origin/* || exit /b 1
                         git checkout -B main origin/main || exit /b 1
-                        git merge --no-ff develop -m "Merge automatico develop a main validado por Jenkins - build %BUILD_NUMBER%" || exit /b 1
+                        git merge --no-ff origin/develop -m "Merge automatico develop a main validado por Jenkins - build %BUILD_NUMBER%" || exit /b 1
                         git push https://%GIT_USER%:%GIT_TOKEN%@github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git main || exit /b 1
-                        git checkout develop || exit /b 1
                     '''
                 }
                 script { resumen.merge = 'COMPLETADO' }
@@ -207,32 +214,11 @@ pipeline {
         stage('7. Despliegue en staging (FTP)') {
             steps {
                 script { resumen.staging = 'FALLÓ' }
-                ftpPublisher(
-                    alwaysPublishFromMaster: false,
-                    continueOnError: false,
-                    failOnError: true,
-                    masterNodeName: '',
-                    paramPublish: null,
-                    publishers: [[
-                        configName: env.FTP_STAGING,
-                        transfers: [[
-                            asciiMode: false,
-                            cleanRemote: false,
-                            excludes: '',
-                            flatten: false,
-                            makeEmptyDirs: true,
-                            noDefaultExcludes: true,
-                            patternSeparator: '[, ]+',
-                            remoteDirectory: '',
-                            remoteDirectorySDF: false,
-                            removePrefix: 'build',
-                            sourceFiles: 'build/**'
-                        ]],
-                        usePromotionTimestamp: false,
-                        useWorkspaceInPromotion: false,
-                        verbose: true
-                    ]]
-                )
+                withCredentials([usernamePassword(credentialsId: env.FTP_STAGING_CRED,
+                                                  usernameVariable: 'FTP_USER',
+                                                  passwordVariable: 'FTP_PASSWORD')]) {
+                    bat "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\desplegar-ftp.ps1 -LocalPath \"%WORKSPACE%\\build\" -FtpUrl \"${env.FTP_STAGING_URL}\" -RemoteDirectory \"${env.FTP_STAGING_DIR}\" -UseSsl ${env.FTP_USE_SSL}"
+                }
                 // Migraciones en la BD de staging (usa el .env propio del ambiente, que nunca se sube)
                 dir(env.DIR_STAGING) {
                     bat 'php artisan migrate --force'
@@ -249,12 +235,14 @@ pipeline {
             steps {
                 script { resumen.selenium = 'FALLARON' }
                 dir('pruebas') {
-                    git branch: 'main', url: env.REPO_PRUEBAS, credentialsId: env.GIT_CREDENTIALS
-                    bat 'call composer install --no-interaction --prefer-dist --no-progress'
                     withCredentials([usernamePassword(credentialsId: env.STAGING_ADMIN_CRED,
                                                       usernameVariable: 'ADMIN_CORREO',
                                                       passwordVariable: 'ADMIN_PASSWORD')]) {
-                        withEnv(["BASE_URL=${env.URL_STAGING}"]) {
+                        withEnv([
+                            "BASE_URL=${env.URL_STAGING}",
+                            "SELENIUM_URL=${env.SELENIUM_URL}",
+                            "SELENIUM_JAR=${env.SELENIUM_JAR}"
+                        ]) {
                             bat 'call ejecutar-pruebas.bat'
                         }
                     }
@@ -306,32 +294,11 @@ pipeline {
             steps {
                 script { resumen.produccion = 'FALLÓ' }
                 // Mismo artefacto (carpeta build) que ya fue validado en staging
-                ftpPublisher(
-                    alwaysPublishFromMaster: false,
-                    continueOnError: false,
-                    failOnError: true,
-                    masterNodeName: '',
-                    paramPublish: null,
-                    publishers: [[
-                        configName: env.FTP_PROD,
-                        transfers: [[
-                            asciiMode: false,
-                            cleanRemote: false,
-                            excludes: '',
-                            flatten: false,
-                            makeEmptyDirs: true,
-                            noDefaultExcludes: true,
-                            patternSeparator: '[, ]+',
-                            remoteDirectory: '',
-                            remoteDirectorySDF: false,
-                            removePrefix: 'build',
-                            sourceFiles: 'build/**'
-                        ]],
-                        usePromotionTimestamp: false,
-                        useWorkspaceInPromotion: false,
-                        verbose: true
-                    ]]
-                )
+                withCredentials([usernamePassword(credentialsId: env.FTP_PROD_CRED,
+                                                  usernameVariable: 'FTP_USER',
+                                                  passwordVariable: 'FTP_PASSWORD')]) {
+                    bat "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\desplegar-ftp.ps1 -LocalPath \"%WORKSPACE%\\build\" -FtpUrl \"${env.FTP_PROD_URL}\" -RemoteDirectory \"${env.FTP_PROD_DIR}\" -UseSsl ${env.FTP_USE_SSL}"
+                }
                 dir(env.DIR_PROD) {
                     bat 'php artisan migrate --force'
                     bat 'php artisan db:seed --class=AdminUsuarioSeeder --force'
