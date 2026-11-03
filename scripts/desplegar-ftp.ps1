@@ -1,23 +1,58 @@
+
 param(
-    [Parameter(Mandatory = $true)][string]$LocalPath,
-    [Parameter(Mandatory = $true)][string]$FtpUrl,
+    [Parameter(Mandatory = $true)]
+    [string]$LocalPath,
+
+    [Parameter(Mandatory = $true)]
+    [string]$FtpUrl,
+
     [string]$RemoteDirectory = '',
-    [string]$Username = $env:FTP_USER,
-    [string]$Password = $env:FTP_PASSWORD,
+
+    [string]$Username = '',
+
+    [string]$Password = '',
+
     [string]$UseSsl = 'false'
 )
 
 $ErrorActionPreference = 'Stop'
+
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
+
+# Obtener credenciales desde Jenkins
+if ([string]::IsNullOrWhiteSpace($Username)) {
+    $Username = $env:FTP_USER
+}
+
+if ([string]::IsNullOrWhiteSpace($Password)) {
+    $Password = $env:FTP_PASSWORD
+}
 
 $usarSsl = @('true', '1', 'yes', 'si', 'sí') -contains $UseSsl.Trim().ToLower()
 
+# Validar credenciales
+if ([string]::IsNullOrWhiteSpace($Username) -or [string]::IsNullOrWhiteSpace($Password)) {
+    throw 'ERROR: No se recibieron las credenciales FTP desde Jenkins.'
+}
+
+Write-Host "Usuario FTP recibido correctamente."
+Write-Host "Conectando al servidor FTP: $FtpUrl"
+
 function New-FtpRequest {
-    param([string]$Url, [string]$Method)
+    param(
+        [string]$Url,
+        [string]$Method
+    )
 
     $request = [System.Net.FtpWebRequest]::Create($Url)
+
     $request.Method = $Method
-    $request.Credentials = New-Object System.Net.NetworkCredential($Username, $Password)
+
+    $request.Credentials = New-Object System.Net.NetworkCredential(
+        $Username,
+        $Password
+    )
+
     $request.UseBinary = $true
     $request.UsePassive = $true
     $request.EnableSsl = $usarSsl
@@ -29,11 +64,16 @@ function New-FtpRequest {
 }
 
 function Join-FtpUrl {
-    param([string]$Base, [string]$Relative)
+    param(
+        [string]$Base,
+        [string]$Relative
+    )
 
-    $partes = $Relative -split '[\\/]' | Where-Object { $_ -ne '' } | ForEach-Object {
-        [System.Uri]::EscapeDataString($_)
-    }
+    $partes = $Relative -split '[\\/]' |
+        Where-Object { $_ -ne '' } |
+        ForEach-Object {
+            [System.Uri]::EscapeDataString($_)
+        }
 
     if ($partes.Count -eq 0) {
         return $Base.TrimEnd('/')
@@ -43,14 +83,22 @@ function Join-FtpUrl {
 }
 
 function Ensure-FtpDirectory {
-    param([string]$Url)
+    param(
+        [string]$Url
+    )
 
     try {
-        $request = New-FtpRequest -Url ($Url.TrimEnd('/') + '/') -Method ([System.Net.WebRequestMethods+Ftp]::MakeDirectory)
+        $request = New-FtpRequest `
+            -Url ($Url.TrimEnd('/') + '/') `
+            -Method ([System.Net.WebRequestMethods+Ftp]::MakeDirectory)
+
         $response = $request.GetResponse()
         $response.Close()
+
     } catch [System.Net.WebException] {
+
         $respuesta = $_.Exception.Response
+
         if ($respuesta -and [int]$respuesta.StatusCode -eq 550) {
             return
         }
@@ -59,68 +107,102 @@ function Ensure-FtpDirectory {
     }
 }
 
+# Validar carpeta local
 if (-not (Test-Path -LiteralPath $LocalPath)) {
     throw "No existe la carpeta local a publicar: $LocalPath"
 }
 
-if ([string]::IsNullOrWhiteSpace($Username) -or [string]::IsNullOrWhiteSpace($Password)) {
-    throw 'No se recibieron las credenciales FTP.'
-}
-
 $raizLocal = (Resolve-Path -LiteralPath $LocalPath).Path.TrimEnd('\', '/')
+
+# Preparar dirección FTP
 $baseUrl = $FtpUrl.TrimEnd('/')
 
 if (-not [string]::IsNullOrWhiteSpace($RemoteDirectory)) {
     $baseUrl = Join-FtpUrl -Base $baseUrl -Relative $RemoteDirectory.Trim('/')
 }
 
+Write-Host "Directorio remoto: $baseUrl"
+
 $directoriosCreados = @{}
 $publicados = 0
 
+# Obtener archivos
 $archivos = Get-ChildItem -LiteralPath $raizLocal -Recurse -File
+
 foreach ($archivo in $archivos) {
+
+    # No publicar archivos .env
     if ($archivo.Name -match '^\.env($|\.)') {
         Write-Host "Omitido por seguridad: $($archivo.Name)"
         continue
     }
 
     $relativa = $archivo.FullName.Substring($raizLocal.Length).TrimStart('\', '/')
+
     $relativaDir = Split-Path -Path $relativa -Parent
 
+    # Crear directorios remotos
     if (-not [string]::IsNullOrWhiteSpace($relativaDir)) {
+
         $acumulado = ''
+
         foreach ($parte in ($relativaDir -split '[\\/]')) {
+
             if ([string]::IsNullOrWhiteSpace($parte)) {
                 continue
             }
 
-            $acumulado = if ($acumulado -eq '') { $parte } else { $acumulado + '/' + $parte }
-            $urlDirectorio = Join-FtpUrl -Base $baseUrl -Relative $acumulado
+            if ($acumulado -eq '') {
+                $acumulado = $parte
+            } else {
+                $acumulado = $acumulado + '/' + $parte
+            }
+
+            $urlDirectorio = Join-FtpUrl `
+                -Base $baseUrl `
+                -Relative $acumulado
 
             if (-not $directoriosCreados.ContainsKey($urlDirectorio)) {
+
                 Ensure-FtpDirectory -Url $urlDirectorio
+
                 $directoriosCreados[$urlDirectorio] = $true
             }
         }
     }
 
-    $urlDestino = Join-FtpUrl -Base $baseUrl -Relative $relativa
-    $request = New-FtpRequest -Url $urlDestino -Method ([System.Net.WebRequestMethods+Ftp]::UploadFile)
+    # Subir archivo
+    $urlDestino = Join-FtpUrl `
+        -Base $baseUrl `
+        -Relative $relativa
+
+    Write-Host "Subiendo: $relativa"
+
+    $request = New-FtpRequest `
+        -Url $urlDestino `
+        -Method ([System.Net.WebRequestMethods+Ftp]::UploadFile)
+
     $request.ContentLength = $archivo.Length
 
     $streamRemoto = $request.GetRequestStream()
+
     $streamLocal = [System.IO.File]::OpenRead($archivo.FullName)
 
     try {
         $streamLocal.CopyTo($streamRemoto)
-    } finally {
+    }
+    finally {
         $streamLocal.Dispose()
         $streamRemoto.Dispose()
     }
 
     $response = $request.GetResponse()
     $response.Close()
+
     $publicados++
 }
 
-Write-Host "Despliegue FTP completado. Archivos publicados: $publicados"
+Write-Host "======================================"
+Write-Host "DESPLIEGUE FTP COMPLETADO"
+Write-Host "Archivos publicados: $publicados"
+Write-Host "======================================"
