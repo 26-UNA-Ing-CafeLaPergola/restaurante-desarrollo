@@ -29,7 +29,7 @@ Route::get('/registro', [RegistroController::class, 'showRegistro'])->name('regi
 Route::post('/registro', [RegistroController::class, 'store'])->name('registro.store');
 
 // Panel y administración (requieren sesión activa)
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/panel', [PanelController::class, 'index'])->name('panel');
 
     Route::get('/mi-cuenta', function () {
@@ -43,6 +43,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/admin/usuarios', [UsuarioController::class, 'store'])->name('admin.usuarios.store');
         Route::get('/admin/usuarios/{usuario}/edit', [UsuarioController::class, 'edit'])->name('admin.usuarios.edit');
         Route::put('/admin/usuarios/{usuario}', [UsuarioController::class, 'update'])->name('admin.usuarios.update');
+        Route::patch('/admin/usuarios/{usuario}/estado', [UsuarioController::class, 'cambiarEstado'])->name('admin.usuarios.estado');
+        Route::patch('/admin/usuarios/{usuario}/desbloquear', [UsuarioController::class, 'desbloquear'])->name('admin.usuarios.desbloquear');
         Route::delete('/admin/usuarios/{usuario}', [UsuarioController::class, 'destroy'])->name('admin.usuarios.destroy');
     });
 });
