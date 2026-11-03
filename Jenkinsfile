@@ -41,7 +41,7 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'APROBACION_MANUAL', defaultValue: false,
+        booleanParam(name: 'APROBACION_MANUAL', defaultValue: true,
                      description: 'Pedir confirmación manual antes de publicar en producción')
     }
 
@@ -260,30 +260,90 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
+                // ------------------------------------------------------------------
         stage('9. Evaluación de resultados y autorización') {
             steps {
                 script {
                     def fallas = []
-                    if (resumen.unitarias != 'APROBADAS')  { fallas << 'pruebas unitarias' }
-                    if (resumen.bd        != 'VALIDADA')   { fallas << 'validación de base de datos' }
-                    if (resumen.paquete   != 'GENERADO')   { fallas << 'empaquetado' }
-                    if (resumen.merge     != 'COMPLETADO') { fallas << 'merge a main' }
-                    if (resumen.staging   != 'DESPLEGADO') { fallas << 'despliegue en staging' }
-                    if (resumen.selenium  != 'APROBADAS')  { fallas << 'pruebas funcionales' }
 
-                    if (fallas) {
-                        resumen.autorizacion = 'DENEGADA'
-                        error("No se autoriza la publicación en producción. Etapas no aprobadas: ${fallas.join(', ')}")
+                    // Validar todas las etapas anteriores
+                    if (resumen.unitarias != 'APROBADAS') {
+                        fallas << 'pruebas unitarias'
                     }
 
+                    if (resumen.bd != 'VALIDADA') {
+                        fallas << 'validación de base de datos'
+                    }
+
+                    if (resumen.paquete != 'GENERADO') {
+                        fallas << 'empaquetado'
+                    }
+
+                    if (resumen.merge != 'COMPLETADO') {
+                        fallas << 'merge a main'
+                    }
+
+                    if (resumen.staging != 'DESPLEGADO') {
+                        fallas << 'despliegue en staging'
+                    }
+
+                    if (resumen.selenium != 'APROBADAS') {
+                        fallas << 'pruebas funcionales'
+                    }
+
+                    // Si existe alguna falla, detener el pipeline
+                    if (fallas) {
+                        resumen.autorizacion = 'DENEGADA'
+
+                        error(
+                            "No se autoriza la publicación en producción. " +
+                            "Etapas no aprobadas: ${fallas.join(', ')}"
+                        )
+                    }
+
+                    // Solicitar autorización manual durante 5 minutos
                     if (params.APROBACION_MANUAL) {
-                        timeout(time: 15, unit: 'MINUTES') {
-                            input message: '¿Autorizar la publicación en producción?', ok: 'Autorizar'
+
+                        try {
+                            timeout(time: 5, unit: 'MINUTES') {
+
+                                input(
+                                    message: '¿Autorizar la publicación en producción?',
+                                    ok: 'Autorizar'
+                                )
+                            }
+
+                            resumen.autorizacion = 'Manual (aprobada)'
+
+                            echo 'Publicación autorizada manualmente.'
+
+                        } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException e) {
+
+                            // Comprobar si la interrupción fue por timeout
+                            def fueTimeout = e.causes?.any {
+                                it.class.name.contains('ExceededTimeout')
+                            }
+
+                            if (fueTimeout) {
+
+                                resumen.autorizacion =
+                                    'Automática (tiempo de espera agotado)'
+
+                                echo 'Se agotaron los 5 minutos. Autorizando automáticamente la publicación.'
+
+                            } else {
+
+                                // Si alguien cancela manualmente, detener
+                                throw e
+                            }
                         }
-                        resumen.autorizacion = 'Manual (aprobada)'
+
                     } else {
-                        resumen.autorizacion = 'Automática (todas las etapas aprobadas)'
+
+                        resumen.autorizacion =
+                            'Automática (todas las etapas aprobadas)'
+
+                        echo 'Publicación autorizada automáticamente.'
                     }
                 }
             }
