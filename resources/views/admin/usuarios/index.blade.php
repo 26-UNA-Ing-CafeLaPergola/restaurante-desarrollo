@@ -13,36 +13,89 @@
     @if (session('error'))<div class="alert alert-error">{{ session('error') }}</div>@endif
 
     <div class="stats">
-        <div class="stat"><div class="stat-label">Personas en el equipo</div><div class="stat-value">{{ $usuarios->count() }}</div></div>
-        <div class="stat"><div class="stat-label">Administradores</div><div class="stat-value">{{ $usuarios->where('rol', 'administrador')->count() }}</div></div>
-        <div class="stat"><div class="stat-label">Clientes</div><div class="stat-value">{{ $usuarios->where('rol', 'cliente')->count() }}</div></div>
+        <div class="stat"><div class="stat-label">Personas en el equipo</div><div class="stat-value">{{ $estadisticas['total'] }}</div></div>
+        <div class="stat"><div class="stat-label">Cuentas activas</div><div class="stat-value">{{ $estadisticas['activos'] }}</div></div>
+        <div class="stat"><div class="stat-label">Cuentas inactivas</div><div class="stat-value">{{ $estadisticas['inactivos'] }}</div></div>
+        <div class="stat"><div class="stat-label">Cuentas bloqueadas</div><div class="stat-value">{{ $estadisticas['bloqueados'] }}</div></div>
     </div>
 
     <section class="panel">
         <div class="panel-head">
-            <div><h2>Personas y accesos</h2><p class="subtle">Crea, actualiza y administra las cuentas de tu restaurante.</p></div>
-            <a href="{{ route('admin.usuarios.create') }}" class="button">＋ Añadir usuario</a>
+            <div><h2>Personas y accesos</h2><p class="subtle">Crea, actualiza, filtra y administra las cuentas de tu restaurante.</p></div>
+            <a href="{{ route('admin.usuarios.create') }}" class="button" data-testid="btn-nuevo-usuario">＋ Añadir usuario</a>
         </div>
+
+        <form method="GET" action="{{ route('admin.usuarios') }}" data-testid="filtro-usuarios" style="display:grid;grid-template-columns:minmax(180px,1.6fr) repeat(2,minmax(130px,.8fr)) auto;gap:12px;align-items:end;margin-bottom:22px">
+            <div class="field" style="margin-bottom:0">
+                <label for="buscar">Buscar</label>
+                <input id="buscar" name="buscar" value="{{ $filtros['buscar'] }}" placeholder="Nombre, correo o teléfono" data-testid="buscar-usuario">
+            </div>
+            <div class="field" style="margin-bottom:0">
+                <label for="rol">Rol</label>
+                <select id="rol" name="rol">
+                    <option value="">Todos</option>
+                    @foreach (['administrador' => 'Administrador', 'mesero' => 'Salón', 'cocina' => 'Cocina', 'cliente' => 'Cliente'] as $value => $label)
+                        <option value="{{ $value }}" @selected($filtros['rol'] === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field" style="margin-bottom:0">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado">
+                    <option value="">Todos</option>
+                    <option value="activo" @selected($filtros['estado'] === 'activo')>Activas</option>
+                    <option value="inactivo" @selected($filtros['estado'] === 'inactivo')>Inactivas</option>
+                    <option value="bloqueado" @selected($filtros['estado'] === 'bloqueado')>Bloqueadas</option>
+                </select>
+            </div>
+            <div class="actions">
+                <button class="button" type="submit">Filtrar</button>
+                <a class="button button-light" href="{{ route('admin.usuarios') }}">Limpiar</a>
+            </div>
+        </form>
+
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Persona</th><th>Teléfono</th><th>Rol</th><th>Acciones</th></tr></thead>
+                <thead><tr><th>Persona</th><th>Teléfono</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
                 <tbody>
                     @forelse ($usuarios as $usuario)
-                        <tr>
+                        <tr data-testid="fila-usuario" data-correo="{{ $usuario->correo }}">
                             <td><div class="person"><span class="avatar">{{ mb_strtoupper(mb_substr($usuario->nombre_completo, 0, 1)) }}</span><span><span class="person-name">{{ $usuario->nombre_completo }}</span><span class="person-email">{{ $usuario->correo }}</span></span></div></td>
                             <td>{{ $usuario->telefono ?: '—' }}</td>
                             <td><span class="badge {{ $usuario->rol === 'administrador' ? 'badge-admin' : '' }}">{{ $usuario->rol }}</span></td>
-                            <td><div class="actions"><a class="button button-light button-small" href="{{ route('admin.usuarios.edit', $usuario) }}">Editar</a>
+                            <td>
+                                @if ($usuario->estaBloqueada())
+                                    <span class="badge" style="background:#fff3cd;color:#856404" data-testid="estado-usuario">Bloqueada</span>
+                                @elseif ($usuario->estaActivo())
+                                    <span class="badge" style="background:#e6f2e4;color:#3f6b38" data-testid="estado-usuario">Activa</span>
+                                @else
+                                    <span class="badge" style="background:#f8e6e3;color:#9b3d33" data-testid="estado-usuario">Inactiva</span>
+                                @endif
+                            </td>
+                            <td><div class="actions">
+                                <a class="button button-light button-small" href="{{ route('admin.usuarios.edit', $usuario) }}">Editar</a>
+                                @if ($usuario->estaBloqueada())
+                                    <form class="inline-form" action="{{ route('admin.usuarios.desbloquear', $usuario) }}" method="POST">@csrf @method('PATCH')
+                                        <button class="button button-light button-small" type="submit" data-testid="btn-desbloquear">Desbloquear</button>
+                                    </form>
+                                @endif
                                 @if ($usuario->id !== auth()->id())
+                                    <form class="inline-form" action="{{ route('admin.usuarios.estado', $usuario) }}" method="POST">@csrf @method('PATCH')
+                                        <button class="button button-light button-small" type="submit" data-testid="btn-estado">{{ $usuario->estaActivo() ? 'Desactivar' : 'Activar' }}</button>
+                                    </form>
                                     <form class="inline-form" action="{{ route('admin.usuarios.destroy', $usuario) }}" method="POST" onsubmit="return confirm('¿Eliminar esta cuenta?')">@csrf @method('DELETE')<button class="button button-danger button-small" type="submit">Eliminar</button></form>
                                 @endif
                             </div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="empty">Aún no hay personas registradas.</td></tr>
+                        <tr><td colspan="5" class="empty">No se encontraron personas con los filtros seleccionados.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+
+        @if ($usuarios->hasPages())
+            <div style="margin-top:18px">{{ $usuarios->links() }}</div>
+        @endif
     </section>
 @endsection

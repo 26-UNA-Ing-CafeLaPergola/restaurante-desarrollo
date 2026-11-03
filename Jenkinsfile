@@ -41,30 +41,38 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'APROBACION_MANUAL', defaultValue: false,
+        booleanParam(name: 'APROBACION_MANUAL', defaultValue: true,
                      description: 'Pedir confirmación manual antes de publicar en producción')
     }
 
     environment {
-        // Repositorios (organización de GitHub)
+        // Repositorio (organización de GitHub)
         REPO_DESARROLLO    = 'https://github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git'
-        REPO_PRUEBAS       = 'https://github.com/26-UNA-Ing-CafeLaPergola/restaurante-pruebas.git'
 
         // IDs de credenciales guardadas en Jenkins (nunca contraseñas en este archivo)
         GIT_CREDENTIALS    = 'github-credentials'
         DB_TEST_CRED       = 'db-test-credentials'
         DB_STAGING_CRED    = 'db-staging-credentials'
         STAGING_ADMIN_CRED = 'staging-admin-credentials'
+        FTP_STAGING_CRED   = 'ftp-staging-credentials'
+        FTP_PROD_CRED      = 'ftp-prod-credentials'
 
-        // Nombres de las conexiones configuradas en Publish over FTP
-        FTP_STAGING        = 'ftp-test-credentials'
-        FTP_PROD           = 'ftp-prod-credentials'
+        // Servidor FTP (las credenciales se inyectan desde Jenkins)
+        FTP_STAGING_URL    = 'ftp://127.0.0.1'
+        FTP_PROD_URL       = 'ftp://127.0.0.1'
+        FTP_STAGING_DIR    = '/staging'
+        FTP_PROD_DIR       = '/produccion'
+        FTP_USE_SSL        = 'false'
 
         // Ambientes
         URL_STAGING        = 'http://127.0.0.1:8091'
         URL_PROD           = 'http://127.0.0.1:8092'
         DIR_STAGING        = 'C:/ftp/staging'
         DIR_PROD           = 'C:/ftp/produccion'
+
+        // Selenium Server instalado en la máquina de Jenkins
+        SELENIUM_URL       = 'http://127.0.0.1:4444'
+        SELENIUM_JAR       = 'C:\\selenium\\selenium-server-4.51.0.jar'
 
         // Destinatarios del correo (separar con comas: equipo y profesor)
         NOTIFY_LIST        = 'denilson.dequech@gmail.com, keylor.garcia.corrales@est.una.ac.cr'
@@ -73,11 +81,9 @@ pipeline {
         PATH               = "C:\\Program Files\\Git\\cmd;C:\\xampp\\php;C:\\ProgramData\\ComposerSetup\\bin;C:\\Selenium;${env.PATH}"
         COMPOSER_HOME      = 'C:\\ProgramData\\Jenkins\\composer-home'
 
-        // Base de datos de pruebas (usuario y clave llegan por credencial)
-        DB_CONNECTION      = 'mysql'
-        DB_HOST            = '127.0.0.1'
-        DB_PORT            = '3306'
-        DB_DATABASE        = 'restaurante_test'
+        // La base de datos de pruebas se define en phpunit.xml y .env.testing.
+        // No se exportan DB_* de forma global: si se hiciera, sobreescribirian el
+        // .env propio de staging/produccion al ejecutar artisan durante el despliegue.
     }
 
     stages {
@@ -192,11 +198,10 @@ pipeline {
                     bat '''
                         git config user.email "jenkins@ci.local" || exit /b 1
                         git config user.name "Jenkins CI" || exit /b 1
-                        git fetch https://%GIT_USER%:%GIT_TOKEN%@github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git +main:refs/remotes/origin/main || exit /b 1
+                        git fetch https://%GIT_USER%:%GIT_TOKEN%@github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git +refs/heads/*:refs/remotes/origin/* || exit /b 1
                         git checkout -B main origin/main || exit /b 1
-                        git merge --no-ff develop -m "Merge automatico develop a main validado por Jenkins - build %BUILD_NUMBER%" || exit /b 1
+                        git merge --no-ff origin/develop -m "Merge automatico develop a main validado por Jenkins - build %BUILD_NUMBER%" || exit /b 1
                         git push https://%GIT_USER%:%GIT_TOKEN%@github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git main || exit /b 1
-                        git checkout develop || exit /b 1
                     '''
                 }
                 script { resumen.merge = 'COMPLETADO' }
@@ -207,32 +212,11 @@ pipeline {
         stage('7. Despliegue en staging (FTP)') {
             steps {
                 script { resumen.staging = 'FALLÓ' }
-                ftpPublisher(
-                    alwaysPublishFromMaster: false,
-                    continueOnError: false,
-                    failOnError: true,
-                    masterNodeName: '',
-                    paramPublish: null,
-                    publishers: [[
-                        configName: env.FTP_STAGING,
-                        transfers: [[
-                            asciiMode: false,
-                            cleanRemote: false,
-                            excludes: '',
-                            flatten: false,
-                            makeEmptyDirs: true,
-                            noDefaultExcludes: true,
-                            patternSeparator: '[, ]+',
-                            remoteDirectory: '',
-                            remoteDirectorySDF: false,
-                            removePrefix: 'build',
-                            sourceFiles: 'build/**'
-                        ]],
-                        usePromotionTimestamp: false,
-                        useWorkspaceInPromotion: false,
-                        verbose: true
-                    ]]
-                )
+                withCredentials([usernamePassword(credentialsId: env.FTP_STAGING_CRED,
+                                                  usernameVariable: 'FTP_USER',
+                                                  passwordVariable: 'FTP_PASSWORD')]) {
+                    bat "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\desplegar-ftp.ps1 -LocalPath \"%WORKSPACE%\\build\" -FtpUrl \"${env.FTP_STAGING_URL}\" -RemoteDirectory \"${env.FTP_STAGING_DIR}\" -UseSsl ${env.FTP_USE_SSL}"
+                }
                 // Migraciones en la BD de staging (usa el .env propio del ambiente, que nunca se sube)
                 dir(env.DIR_STAGING) {
                     bat 'php artisan migrate --force'
@@ -249,12 +233,14 @@ pipeline {
             steps {
                 script { resumen.selenium = 'FALLARON' }
                 dir('pruebas') {
-                    git branch: 'main', url: env.REPO_PRUEBAS, credentialsId: env.GIT_CREDENTIALS
-                    bat 'call composer install --no-interaction --prefer-dist --no-progress'
                     withCredentials([usernamePassword(credentialsId: env.STAGING_ADMIN_CRED,
                                                       usernameVariable: 'ADMIN_CORREO',
                                                       passwordVariable: 'ADMIN_PASSWORD')]) {
-                        withEnv(["BASE_URL=${env.URL_STAGING}"]) {
+                        withEnv([
+                            "BASE_URL=${env.URL_STAGING}",
+                            "SELENIUM_URL=${env.SELENIUM_URL}",
+                            "SELENIUM_JAR=${env.SELENIUM_JAR}"
+                        ]) {
                             bat 'call ejecutar-pruebas.bat'
                         }
                     }
@@ -272,30 +258,90 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
+                // ------------------------------------------------------------------
         stage('9. Evaluación de resultados y autorización') {
             steps {
                 script {
                     def fallas = []
-                    if (resumen.unitarias != 'APROBADAS')  { fallas << 'pruebas unitarias' }
-                    if (resumen.bd        != 'VALIDADA')   { fallas << 'validación de base de datos' }
-                    if (resumen.paquete   != 'GENERADO')   { fallas << 'empaquetado' }
-                    if (resumen.merge     != 'COMPLETADO') { fallas << 'merge a main' }
-                    if (resumen.staging   != 'DESPLEGADO') { fallas << 'despliegue en staging' }
-                    if (resumen.selenium  != 'APROBADAS')  { fallas << 'pruebas funcionales' }
 
-                    if (fallas) {
-                        resumen.autorizacion = 'DENEGADA'
-                        error("No se autoriza la publicación en producción. Etapas no aprobadas: ${fallas.join(', ')}")
+                    // Validar todas las etapas anteriores
+                    if (resumen.unitarias != 'APROBADAS') {
+                        fallas << 'pruebas unitarias'
                     }
 
+                    if (resumen.bd != 'VALIDADA') {
+                        fallas << 'validación de base de datos'
+                    }
+
+                    if (resumen.paquete != 'GENERADO') {
+                        fallas << 'empaquetado'
+                    }
+
+                    if (resumen.merge != 'COMPLETADO') {
+                        fallas << 'merge a main'
+                    }
+
+                    if (resumen.staging != 'DESPLEGADO') {
+                        fallas << 'despliegue en staging'
+                    }
+
+                    if (resumen.selenium != 'APROBADAS') {
+                        fallas << 'pruebas funcionales'
+                    }
+
+                    // Si existe alguna falla, detener el pipeline
+                    if (fallas) {
+                        resumen.autorizacion = 'DENEGADA'
+
+                        error(
+                            "No se autoriza la publicación en producción. " +
+                            "Etapas no aprobadas: ${fallas.join(', ')}"
+                        )
+                    }
+
+                    // Solicitar autorización manual durante 5 minutos
                     if (params.APROBACION_MANUAL) {
-                        timeout(time: 15, unit: 'MINUTES') {
-                            input message: '¿Autorizar la publicación en producción?', ok: 'Autorizar'
+
+                        try {
+                            timeout(time: 5, unit: 'MINUTES') {
+
+                                input(
+                                    message: '¿Autorizar la publicación en producción?',
+                                    ok: 'Autorizar'
+                                )
+                            }
+
+                            resumen.autorizacion = 'Manual (aprobada)'
+
+                            echo 'Publicación autorizada manualmente.'
+
+                        } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException e) {
+
+                            // Comprobar si la interrupción fue por timeout
+                            def fueTimeout = e.causes?.any {
+                                it.class.name.contains('ExceededTimeout')
+                            }
+
+                            if (fueTimeout) {
+
+                                resumen.autorizacion =
+                                    'Automática (tiempo de espera agotado)'
+
+                                echo 'Se agotaron los 5 minutos. Autorizando automáticamente la publicación.'
+
+                            } else {
+
+                                // Si alguien cancela manualmente, detener
+                                throw e
+                            }
                         }
-                        resumen.autorizacion = 'Manual (aprobada)'
+
                     } else {
-                        resumen.autorizacion = 'Automática (todas las etapas aprobadas)'
+
+                        resumen.autorizacion =
+                            'Automática (todas las etapas aprobadas)'
+
+                        echo 'Publicación autorizada automáticamente.'
                     }
                 }
             }
@@ -306,32 +352,11 @@ pipeline {
             steps {
                 script { resumen.produccion = 'FALLÓ' }
                 // Mismo artefacto (carpeta build) que ya fue validado en staging
-                ftpPublisher(
-                    alwaysPublishFromMaster: false,
-                    continueOnError: false,
-                    failOnError: true,
-                    masterNodeName: '',
-                    paramPublish: null,
-                    publishers: [[
-                        configName: env.FTP_PROD,
-                        transfers: [[
-                            asciiMode: false,
-                            cleanRemote: false,
-                            excludes: '',
-                            flatten: false,
-                            makeEmptyDirs: true,
-                            noDefaultExcludes: true,
-                            patternSeparator: '[, ]+',
-                            remoteDirectory: '',
-                            remoteDirectorySDF: false,
-                            removePrefix: 'build',
-                            sourceFiles: 'build/**'
-                        ]],
-                        usePromotionTimestamp: false,
-                        useWorkspaceInPromotion: false,
-                        verbose: true
-                    ]]
-                )
+                withCredentials([usernamePassword(credentialsId: env.FTP_PROD_CRED,
+                                                  usernameVariable: 'FTP_USER',
+                                                  passwordVariable: 'FTP_PASSWORD')]) {
+                    bat "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\desplegar-ftp.ps1 -LocalPath \"%WORKSPACE%\\build\" -FtpUrl \"${env.FTP_PROD_URL}\" -RemoteDirectory \"${env.FTP_PROD_DIR}\" -UseSsl ${env.FTP_USE_SSL}"
+                }
                 dir(env.DIR_PROD) {
                     bat 'php artisan migrate --force'
                     bat 'php artisan db:seed --class=AdminUsuarioSeeder --force'

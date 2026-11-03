@@ -1,4 +1,4 @@
-﻿target/
+target/
 bin/
 .idea/
 *.class
@@ -7,12 +7,17 @@ bin/
 
 /node_modules
 /vendor
+/pruebas/vendor
+/pruebas/reports
+/build
+/artefactos
 .env.backup
 .phpunit.result.cache
 storage/*.key
 docker-compose.override.yaml
 /public/build
 /public/hot
+*.pdf
 
 /bootstrap/cache/*.php
 /storage/logs/*

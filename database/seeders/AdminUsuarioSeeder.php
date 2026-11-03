@@ -29,6 +29,7 @@ class AdminUsuarioSeeder extends Seeder
                 'nombre_completo' => env('ADMIN_NOMBRE', 'Administrador'),
                 'password' => Hash::make($password),
                 'rol' => 'administrador',
+                'activo' => true,
                 'intentos_fallidos' => 0,
                 'bloqueado_hasta' => null,
             ]

@@ -1,0 +1,19 @@
+{
+    "name": "cafe-la-pergola/pruebas-selenium",
+    "description": "Pruebas funcionales de interfaz con Selenium WebDriver para el sistema de restaurante.",
+    "type": "project",
+    "require-dev": {
+        "php-webdriver/webdriver": "^1.16",
+        "phpunit/phpunit": "^10.0"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Pruebas\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
