@@ -62,7 +62,7 @@ pipeline {
         FTP_PROD_URL       = 'ftp://127.0.0.1'
         FTP_STAGING_DIR    = '/staging'
         FTP_PROD_DIR       = '/produccion'
-        FTP_USE_SSL        = 'false'
+        FTP_USE_SSL        = 'true'
 
         // Ambientes
         URL_STAGING        = 'http://127.0.0.1:8091'
