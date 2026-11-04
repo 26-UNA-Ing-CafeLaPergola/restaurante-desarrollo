@@ -19,6 +19,9 @@ $ErrorActionPreference = 'Stop'
 
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
 
+# Aceptar certificado autofirmado de FileZilla Server (solo laboratorio local)
+[System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
+
 # Obtener credenciales desde Jenkins
 if ([string]::IsNullOrWhiteSpace($Username)) {
     $Username = $env:FTP_USER
