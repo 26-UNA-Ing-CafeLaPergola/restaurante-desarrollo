@@ -179,4 +179,26 @@ class LoginTest extends TestCase
         $response->assertRedirect('/panel');
         $this->assertAuthenticatedAs($user);
     }
+
+    public function test_login_exitoso_registra_fecha_de_ultimo_acceso_e_ip(): void
+    {
+        $user = User::create([
+            'nombre_completo' => 'Cliente Test',
+            'correo' => 'cliente2@test.com',
+            'password' => Hash::make('Password123'),
+            'rol' => 'cliente',
+        ]);
+
+        $this->assertNull($user->ultimo_login_at);
+        $this->assertNull($user->ip_ultimo_login);
+
+        $this->post(route('login'), [
+            'correo' => $user->correo,
+            'password' => 'Password123',
+        ]);
+
+        $user->refresh();
+        $this->assertNotNull($user->ultimo_login_at);
+        $this->assertEquals('127.0.0.1', $user->ip_ultimo_login);
+    }
 }

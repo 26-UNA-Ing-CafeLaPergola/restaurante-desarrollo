@@ -25,6 +25,8 @@ class User extends Authenticatable
         'activo',
         'intentos_fallidos',
         'bloqueado_hasta',
+        'ultimo_login_at',
+        'ip_ultimo_login',
     ];
 
     /**
@@ -45,6 +47,7 @@ class User extends Authenticatable
     protected $casts = [
         'correo_verified_at' => 'datetime',
         'bloqueado_hasta' => 'datetime',
+        'ultimo_login_at' => 'datetime',
         'intentos_fallidos' => 'integer',
         'activo' => 'boolean',
     ];
@@ -119,5 +122,15 @@ class User extends Authenticatable
         }
 
         return $this->save();
+    }
+
+    /**
+     * Retorna la fecha y hora del último acceso formateada, o 'Sin registros'.
+     */
+    public function getUltimoAccesoFormateadoAttribute(): string
+    {
+        return $this->ultimo_login_at
+            ? $this->ultimo_login_at->format('d/m/Y H:i')
+            : 'Sin registros';
     }
 }
