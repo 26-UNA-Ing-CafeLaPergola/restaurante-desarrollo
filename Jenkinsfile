@@ -75,7 +75,7 @@ pipeline {
         SELENIUM_JAR       = 'C:\\selenium\\selenium-server-4.51.0.jar'
 
         // Destinatarios del correo (separar con comas: equipo y profesor)
-        NOTIFY_LIST        = 'denilson.dequech@gmail.com, keylor.garcia.corrales@est.una.ac.cr, daylan1028@gmail.com, junior.rivas.parrales@est.una.ac.cr, taysong252@gmail.com'
+        NOTIFY_LIST        = 'denilson.dequech@gmail.com, keylor.garcia.corrales@est.una.ac.cr, daylan1028@gmail.com, junior.rivas.parrales@est.una.ac.cr, taysong252@gmail.com, andresbaltodano11uni@gmail.com'
 
         // Herramientas en el PATH del servicio de Jenkins (ajustar si están en otra ruta)
         PATH = "C:\\Program Files\\Git\\cmd;C:\\xampp-windows-x64-8.2.12-0-VS16\\xampp\\php;C:\\ProgramData\\ComposerSetup\\bin;${env.PATH}"
