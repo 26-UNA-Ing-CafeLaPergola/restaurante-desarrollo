@@ -86,14 +86,28 @@ abstract class BaseSeleniumTest extends TestCase
     protected function esperarElemento(string $selectorCss, int $segundos = 15): WebDriverElement
     {
         return (new WebDriverWait($this->driver, $segundos))->until(
-            WebDriverExpectedCondition::visibilityOfElementLocated(WebDriverBy::cssSelector($selectorCss))
+            function () use ($selectorCss) {
+                try {
+                    $el = $this->driver->findElement(WebDriverBy::cssSelector($selectorCss));
+                    return $el->isDisplayed() ? $el : null;
+                } catch (\Throwable $e) {
+                    return null;
+                }
+            }
         );
     }
 
     protected function esperarTexto(string $texto, int $segundos = 15): void
     {
         (new WebDriverWait($this->driver, $segundos))->until(
-            WebDriverExpectedCondition::textToBePresentInElement(WebDriverBy::tagName('body'), $texto)
+            function () use ($texto) {
+                try {
+                    $body = $this->driver->findElement(WebDriverBy::tagName('body'));
+                    return str_contains($body->getText(), $texto);
+                } catch (\Throwable $e) {
+                    return false;
+                }
+            }
         );
     }
 
@@ -123,7 +137,12 @@ abstract class BaseSeleniumTest extends TestCase
 
     protected function textoVisible(): string
     {
-        return $this->driver->findElement(WebDriverBy::tagName('body'))->getText();
+        try {
+            return $this->driver->findElement(WebDriverBy::tagName('body'))->getText();
+        } catch (\Throwable $e) {
+            usleep(500000);
+            return $this->driver->findElement(WebDriverBy::tagName('body'))->getText();
+        }
     }
 
     protected function assertLaPaginaContiene(string $texto): void
