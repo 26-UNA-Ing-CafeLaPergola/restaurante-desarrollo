@@ -315,12 +315,11 @@ pipeline {
 
                             echo 'Publicación autorizada manualmente.'
 
-                        } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException e) {
+                        } catch (Exception e) {
 
-                            // Comprobar si la interrupción fue por timeout
-                            def fueTimeout = e.causes?.any {
-                                it.class.name.contains('ExceededTimeout')
-                            }
+                            // Comprobar si la interrupción fue por timeout (compatible con sandbox)
+                            def errStr = "${e}"
+                            def fueTimeout = errStr.contains('ExceededTimeout') || errStr.contains('Timeout') || errStr.contains('FlowInterruptedException')
 
                             if (fueTimeout) {
 
