@@ -76,6 +76,7 @@ class UsuarioAdminTest extends BaseSeleniumTest
         $this->esperarTexto('Usuario creado correctamente');
 
         $this->seleccionar('select[name="rol"]', 'cocina');
+        $this->escribir('[data-testid="buscar-usuario"]', $correo);
         $this->hacerClic('[data-testid="filtro-usuarios"] button[type="submit"]');
 
         $this->esperarElemento('[data-correo="'.$correo.'"]');
