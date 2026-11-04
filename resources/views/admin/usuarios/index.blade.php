@@ -22,7 +22,10 @@
     <section class="panel">
         <div class="panel-head">
             <div><h2>Personas y accesos</h2><p class="subtle">Crea, actualiza, filtra y administra las cuentas de tu restaurante.</p></div>
-            <a href="{{ route('admin.usuarios.create') }}" class="button" data-testid="btn-nuevo-usuario">＋ Añadir usuario</a>
+            <div class="actions">
+                <a href="{{ route('admin.usuarios.exportar', request()->query()) }}" class="button button-light" data-testid="btn-exportar-usuarios">📥 Exportar CSV</a>
+                <a href="{{ route('admin.usuarios.create') }}" class="button" data-testid="btn-nuevo-usuario">＋ Añadir usuario</a>
+            </div>
         </div>
 
         <form method="GET" action="{{ route('admin.usuarios') }}" data-testid="filtro-usuarios" style="display:grid;grid-template-columns:minmax(180px,1.6fr) repeat(2,minmax(130px,.8fr)) auto;gap:12px;align-items:end;margin-bottom:22px">
@@ -56,7 +59,7 @@
 
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Persona</th><th>Teléfono</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <thead><tr><th>Persona</th><th>Teléfono</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead>
                 <tbody>
                     @forelse ($usuarios as $usuario)
                         <tr data-testid="fila-usuario" data-correo="{{ $usuario->correo }}">
@@ -72,6 +75,7 @@
                                     <span class="badge" style="background:#f8e6e3;color:#9b3d33" data-testid="estado-usuario">Inactiva</span>
                                 @endif
                             </td>
+                            <td><span class="subtle" data-testid="ultimo-acceso">{{ $usuario->ultimo_acceso_formateado }}</span></td>
                             <td><div class="actions">
                                 <a class="button button-light button-small" href="{{ route('admin.usuarios.edit', $usuario) }}">Editar</a>
                                 @if ($usuario->estaBloqueada())
@@ -88,7 +92,7 @@
                             </div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="empty">No se encontraron personas con los filtros seleccionados.</td></tr>
+                        <tr><td colspan="6" class="empty">No se encontraron personas con los filtros seleccionados.</td></tr>
                     @endforelse
                 </tbody>
             </table>

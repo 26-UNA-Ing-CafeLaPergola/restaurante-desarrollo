@@ -88,6 +88,17 @@ class UsuarioAdminTest extends BaseSeleniumTest
         $this->assertLaPaginaContiene('No se encontraron personas');
     }
 
+    public function test_administrador_visualiza_boton_exportar_csv_y_columna_ultimo_acceso(): void
+    {
+        $this->iniciarSesionAdministrador();
+
+        $botonExportar = $this->esperarElemento('[data-testid="btn-exportar-usuarios"]');
+        $this->assertStringContainsString('Exportar CSV', $botonExportar->getText());
+        $this->assertStringContainsString('/admin/usuarios/exportar', $botonExportar->getAttribute('href'));
+
+        $this->assertLaPaginaContiene('Último acceso');
+    }
+
     private function buscarUsuario(string $correo): void
     {
         $this->escribir('[data-testid="buscar-usuario"]', $correo);

@@ -52,8 +52,13 @@ class LoginController extends Controller
         if (Auth::attempt($credentials, false)) {
             $request->session()->regenerate();
 
+            /** @var User $user */
             $user = Auth::user();
             $user->reiniciarIntentosFallidos();
+            $user->update([
+                'ultimo_login_at' => now(),
+                'ip_ultimo_login' => $request->ip(),
+            ]);
 
             return redirect()->route('panel');
         }

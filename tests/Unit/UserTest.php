@@ -119,4 +119,24 @@ class UserTest extends TestCase
         $this->assertNull($user->bloqueado_hasta);
         $this->assertFalse($user->estaBloqueada());
     }
+
+    public function test_ultimo_acceso_formateado_y_campos_de_auditoria(): void
+    {
+        $user = User::create([
+            'nombre_completo' => 'Juan Pérez',
+            'correo' => 'juan@example.com',
+            'password' => Hash::make('Password123'),
+            'rol' => 'cliente',
+        ]);
+
+        $this->assertSame('Sin registros', $user->ultimo_acceso_formateado);
+
+        $ahora = now();
+        $user->ultimo_login_at = $ahora;
+        $user->ip_ultimo_login = '192.168.1.100';
+        $user->save();
+
+        $this->assertSame($ahora->format('d/m/Y H:i'), $user->ultimo_acceso_formateado);
+        $this->assertSame('192.168.1.100', $user->ip_ultimo_login);
+    }
 }
