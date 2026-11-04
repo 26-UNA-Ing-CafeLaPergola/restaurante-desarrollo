@@ -96,7 +96,7 @@ class UsuarioAdminTest extends BaseSeleniumTest
         $this->assertStringContainsString('Exportar CSV', $botonExportar->getText());
         $this->assertStringContainsString('/admin/usuarios/exportar', $botonExportar->getAttribute('href'));
 
-        $this->assertLaPaginaContiene('Último acceso');
+        $this->assertMatchesRegularExpression('/[uú]ltimo\s+acceso/iu', $this->textoVisible());
     }
 
     private function buscarUsuario(string $correo): void
