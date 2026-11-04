@@ -18,6 +18,8 @@ El módulo de **usuarios, autenticación y administración** incluye:
 - **Nuevo:** búsqueda por nombre, correo o teléfono.
 - **Nuevo:** filtros por rol y por estado (activa/inactiva).
 - **Nuevo:** paginación del listado de usuarios.
+- **Nuevo:** registro y auditoría del último inicio de sesión (`ultimo_login_at` e `ip_ultimo_login`).
+- **Nuevo:** exportación completa y filtrada de usuarios a formato CSV compatible con Excel.
 - Protección para no desactivar la propia cuenta ni al último administrador activo.
 - Las cuentas desactivadas no pueden iniciar sesión.
 
@@ -86,6 +88,8 @@ Cobertura actual del módulo:
 - Creación, edición, eliminación y control de acceso por rol.
 - Búsqueda y filtros del listado de usuarios.
 - Activación/desactivación y reglas de protección del último administrador.
+- Registro de fecha e IP de último inicio de sesión.
+- Exportación del listado de usuarios a formato CSV respetando filtros y control de acceso.
 
 ## Pruebas funcionales con Selenium
 

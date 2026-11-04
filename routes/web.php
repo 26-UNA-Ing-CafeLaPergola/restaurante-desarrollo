@@ -39,6 +39,7 @@ Route::middleware(['auth', 'activo'])->group(function () {
 
     Route::middleware('rol:administrador')->group(function () {
         Route::get('/admin/usuarios', [UsuarioController::class, 'index'])->name('admin.usuarios');
+        Route::get('/admin/usuarios/exportar', [UsuarioController::class, 'exportar'])->name('admin.usuarios.exportar');
         Route::get('/admin/usuarios/create', [UsuarioController::class, 'create'])->name('admin.usuarios.create');
         Route::post('/admin/usuarios', [UsuarioController::class, 'store'])->name('admin.usuarios.store');
         Route::get('/admin/usuarios/{usuario}/edit', [UsuarioController::class, 'edit'])->name('admin.usuarios.edit');
