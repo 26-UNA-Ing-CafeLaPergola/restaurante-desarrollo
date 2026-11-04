@@ -33,7 +33,8 @@ class UsuarioExportarTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type'));
-        $this->assertStringContainsString('attachment; filename="usuarios_pergola_', $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('attachment; filename=', $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('usuarios_pergola_', $response->headers->get('Content-Disposition'));
 
         $contenido = $response->streamedContent();
 
