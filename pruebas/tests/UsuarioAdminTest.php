@@ -27,25 +27,25 @@ class UsuarioAdminTest extends BaseSeleniumTest
         $this->esperarTexto('Usuario creado correctamente');
 
         $this->buscarUsuario($correo);
-        $this->assertStringContainsString($nombre, $this->esperarElemento('[data-correo="'.$correo.'"]')->getText());
-        $this->assertStringContainsString('Activa', $this->esperarElemento('[data-correo="'.$correo.'"]')->getText());
+        $fila = $this->esperarElemento('[data-correo="'.$correo.'"]');
+        $this->assertStringContainsString($nombre, $fila->getText());
+        $this->assertStringContainsString('Activa', $fila->getText());
 
-        $this->esperarElemento('[data-correo="'.$correo.'"]')
-             ->findElement(WebDriverBy::cssSelector('[data-testid="btn-estado"]'))->click();
+        $fila->findElement(WebDriverBy::cssSelector('[data-testid="btn-estado"]'))->click();
         $this->esperarTexto('se desactivó correctamente');
 
         $this->buscarUsuario($correo);
-        $this->assertStringContainsString('Inactiva', $this->esperarElemento('[data-correo="'.$correo.'"]')->getText());
+        $fila = $this->esperarElemento('[data-correo="'.$correo.'"]');
+        $this->assertStringContainsString('Inactiva', $fila->getText());
 
-        $this->esperarElemento('[data-correo="'.$correo.'"]')
-             ->findElement(WebDriverBy::cssSelector('[data-testid="btn-estado"]'))->click();
+        $fila->findElement(WebDriverBy::cssSelector('[data-testid="btn-estado"]'))->click();
         $this->esperarTexto('se activó correctamente');
 
         $this->buscarUsuario($correo);
-        $this->assertStringContainsString('Activa', $this->esperarElemento('[data-correo="'.$correo.'"]')->getText());
+        $fila = $this->esperarElemento('[data-correo="'.$correo.'"]');
+        $this->assertStringContainsString('Activa', $fila->getText());
 
-        $this->esperarElemento('[data-correo="'.$correo.'"]')
-             ->findElement(WebDriverBy::cssSelector('button.button-danger'))->click();
+        $fila->findElement(WebDriverBy::cssSelector('button.button-danger'))->click();
 
         try {
             $this->driver->switchTo()->alert()->accept();
