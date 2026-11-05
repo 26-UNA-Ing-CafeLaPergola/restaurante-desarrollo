@@ -69,8 +69,6 @@ class UsuarioEstadoTest extends TestCase
 
         $this->actingAs($adminInactivo);
 
-        // Se invoca el controlador directamente porque el middleware "activo"
-        // impediría que una cuenta desactivada llegara por HTTP.
         $response = app(\App\Http\Controllers\Admin\UsuarioController::class)
             ->cambiarEstado($ultimoAdminActivo);
 

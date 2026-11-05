@@ -8,17 +8,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RolMiddleware
 {
-    /**
-     * Handle an incoming request.
-     *
-     * Verifica que el usuario autenticado tenga el rol requerido.
-     * Ejemplo de uso: middleware('rol:administrador')
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     * @param  string  ...$roles
-     * @return \Symfony\Component\HttpFoundation\Response
-     */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
         $user = $request->user();

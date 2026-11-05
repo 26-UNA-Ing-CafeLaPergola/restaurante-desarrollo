@@ -19,7 +19,6 @@ $ErrorActionPreference = 'Stop'
 
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
 
-# Obtener credenciales desde Jenkins
 if ([string]::IsNullOrWhiteSpace($Username)) {
     $Username = $env:FTP_USER
 }
@@ -30,7 +29,6 @@ if ([string]::IsNullOrWhiteSpace($Password)) {
 
 $usarSsl = @('true', '1', 'yes', 'si', 'sí') -contains $UseSsl.Trim().ToLower()
 
-# Validar credenciales
 if ([string]::IsNullOrWhiteSpace($Username) -or [string]::IsNullOrWhiteSpace($Password)) {
     throw 'ERROR: No se recibieron las credenciales FTP desde Jenkins.'
 }
@@ -107,14 +105,12 @@ function Ensure-FtpDirectory {
     }
 }
 
-# Validar carpeta local
 if (-not (Test-Path -LiteralPath $LocalPath)) {
     throw "No existe la carpeta local a publicar: $LocalPath"
 }
 
 $raizLocal = (Resolve-Path -LiteralPath $LocalPath).Path.TrimEnd('\', '/')
 
-# Preparar dirección FTP
 $baseUrl = $FtpUrl.TrimEnd('/')
 
 if (-not [string]::IsNullOrWhiteSpace($RemoteDirectory)) {
@@ -126,12 +122,10 @@ Write-Host "Directorio remoto: $baseUrl"
 $directoriosCreados = @{}
 $publicados = 0
 
-# Obtener archivos
 $archivos = Get-ChildItem -LiteralPath $raizLocal -Recurse -File
 
 foreach ($archivo in $archivos) {
 
-    # No publicar archivos .env
     if ($archivo.Name -match '^\.env($|\.)') {
         Write-Host "Omitido por seguridad: $($archivo.Name)"
         continue
@@ -141,7 +135,6 @@ foreach ($archivo in $archivos) {
 
     $relativaDir = Split-Path -Path $relativa -Parent
 
-    # Crear directorios remotos
     if (-not [string]::IsNullOrWhiteSpace($relativaDir)) {
 
         $acumulado = ''
@@ -171,7 +164,6 @@ foreach ($archivo in $archivos) {
         }
     }
 
-    # Subir archivo
     $urlDestino = Join-FtpUrl `
         -Base $baseUrl `
         -Relative $relativa
@@ -202,7 +194,4 @@ foreach ($archivo in $archivos) {
     $publicados++
 }
 
-Write-Host "======================================"
-Write-Host "DESPLIEGUE FTP COMPLETADO"
-Write-Host "Archivos publicados: $publicados"
-Write-Host "======================================"
+Write-Host "Despliegue FTP completado. Archivos publicados: $publicados"

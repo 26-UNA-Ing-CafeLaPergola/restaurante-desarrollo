@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\Hash;
 
 class RegistroController extends Controller
 {
-    /**
-     * Muestra el formulario de registro público de clientes.
-     */
     public function showRegistro()
     {
         if (Auth::check()) {
@@ -23,11 +20,6 @@ class RegistroController extends Controller
         return view('auth.registro');
     }
 
-    /**
-     * Registra un nuevo cliente.
-     *
-     * El rol siempre es "cliente"; nunca se toma del request.
-     */
     public function store(RegistroRequest $request): RedirectResponse
     {
         $user = User::create([

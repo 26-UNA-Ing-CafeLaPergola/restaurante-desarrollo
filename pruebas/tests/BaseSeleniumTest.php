@@ -66,7 +66,6 @@ abstract class BaseSeleniumTest extends TestCase
             try {
                 $this->driver->quit();
             } catch (\Throwable $e) {
-                // La sesión ya pudo haberse cerrado; no se oculta el resultado de la prueba.
             }
         }
 
@@ -150,9 +149,6 @@ abstract class BaseSeleniumTest extends TestCase
         $this->assertStringContainsString($texto, $this->textoVisible());
     }
 
-    /**
-     * @return array{0: string, 1: string}
-     */
     protected function credencialesAdministrador(): array
     {
         $correo = (string) (getenv('ADMIN_CORREO') ?: '');
@@ -192,7 +188,6 @@ abstract class BaseSeleniumTest extends TestCase
         try {
             $this->driver->takeScreenshot($archivo);
         } catch (\Throwable $e) {
-            // Si el navegador ya no responde no se puede generar la evidencia.
         }
     }
 }

@@ -6,17 +6,11 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class LoginRequest extends FormRequest
 {
-    /**
-     * Determina si el usuario puede realizar la petición.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Reglas de validación en español.
-     */
     public function rules(): array
     {
         return [
@@ -25,9 +19,6 @@ class LoginRequest extends FormRequest
         ];
     }
 
-    /**
-     * Mensajes de validación en español.
-     */
     public function messages(): array
     {
         return [

@@ -1,4 +1,3 @@
-# Script de preparacion de entorno local para CI/CD con Jenkins
 $dirs = @('C:\ftp', 'C:\ftp\staging', 'C:\ftp\produccion')
 foreach ($d in $dirs) {
     if (-not (Test-Path $d)) {
