@@ -50,7 +50,6 @@ class UsuarioAdminTest extends BaseSeleniumTest
         try {
             $this->driver->switchTo()->alert()->accept();
         } catch (\Throwable $e) {
-            // Algunos navegadores cierran el diálogo automáticamente.
         }
 
         $this->esperarTexto('Usuario eliminado correctamente');

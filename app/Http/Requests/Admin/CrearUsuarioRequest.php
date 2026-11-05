@@ -6,17 +6,11 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class CrearUsuarioRequest extends FormRequest
 {
-    /**
-     * Determina si el usuario puede realizar la petición.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Reglas de validación en español.
-     */
     public function rules(): array
     {
         return [
@@ -29,9 +23,6 @@ class CrearUsuarioRequest extends FormRequest
         ];
     }
 
-    /**
-     * Mensajes de validación en español.
-     */
     public function messages(): array
     {
         return [

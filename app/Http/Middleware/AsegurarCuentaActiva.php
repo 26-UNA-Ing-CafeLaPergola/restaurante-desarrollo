@@ -9,9 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AsegurarCuentaActiva
 {
-    /**
-     * Cierra la sesión si la cuenta fue desactivada por un administrador.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();

@@ -20,7 +20,6 @@ class RegistroTest extends TestCase
             'direccion' => 'Calle Falsa 123',
             'password' => 'Password123',
             'password_confirmation' => 'Password123',
-            // El rol siempre debe ser "cliente" y nunca se toma del request.
             'rol' => 'administrador',
         ]);
 
@@ -76,7 +75,6 @@ class RegistroTest extends TestCase
 
     public function test_registro_con_password_debil_o_sin_confirmacion_falla(): void
     {
-        // Contraseña sin el mínimo de caracteres o sin letra y número.
         $response = $this->post(route('registro.store'), [
             'nombre_completo' => 'Cliente Fuerte',
             'correo' => 'cliente2@example.com',
@@ -89,7 +87,6 @@ class RegistroTest extends TestCase
         $response->assertSessionHasErrors('password');
         $this->assertDatabaseCount('users', 0);
 
-        // Contraseña y confirmación no coinciden.
         $response = $this->post(route('registro.store'), [
             'nombre_completo' => 'Cliente Fuerte',
             'correo' => 'cliente3@example.com',

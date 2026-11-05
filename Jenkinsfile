@@ -1,10 +1,3 @@
-// ============================================================================
-// Jenkinsfile - CI/CD del Sistema Web de Gestión Digital para Restaurante
-// Jenkins instalado en Windows: todos los comandos de consola usan "bat".
-// Rama de trabajo: develop  |  Rama principal: main
-// ============================================================================
-
-// Resumen que se va llenando etapa por etapa y se envía en el correo final.
 def resumen = [
     version          : 'N/D',
     unitarias        : 'NO EJECUTADAS',
@@ -20,7 +13,6 @@ def resumen = [
     produccion       : 'NO EJECUTADO'
 ]
 
-// Verifica que un sitio publicado responda 200; si no, falla la etapa.
 def verificarSitio(String url) {
     bat "powershell -NoProfile -Command \"if ((Invoke-WebRequest -UseBasicParsing '${url}').StatusCode -ne 200) { exit 1 }\""
 }
@@ -35,7 +27,6 @@ pipeline {
         timeout(time: 60, unit: 'MINUTES')
     }
 
-    // Revisión periódica del repositorio (cada ~5 minutos). También se puede lanzar manualmente.
     triggers {
         pollSCM('H/5 * * * *')
     }
@@ -46,10 +37,8 @@ pipeline {
     }
 
     environment {
-        // Repositorio (organización de GitHub)
         REPO_DESARROLLO    = 'https://github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git'
 
-        // IDs de credenciales guardadas en Jenkins (nunca contraseñas en este archivo)
         GIT_CREDENTIALS    = 'github-credentials'
         DB_TEST_CRED       = 'db-test-credentials'
         DB_STAGING_CRED    = 'db-staging-credentials'
@@ -57,38 +46,27 @@ pipeline {
         FTP_STAGING_CRED   = 'ftp-staging-credentials'
         FTP_PROD_CRED      = 'ftp-prod-credentials'
 
-        // Servidor FTP (las credenciales se inyectan desde Jenkins)
         FTP_STAGING_URL    = 'ftp://127.0.0.1'
         FTP_PROD_URL       = 'ftp://127.0.0.1'
         FTP_STAGING_DIR    = '/staging'
         FTP_PROD_DIR       = '/produccion'
         FTP_USE_SSL        = 'false'
 
-        // Ambientes
         URL_STAGING        = 'http://127.0.0.1:8091'
         URL_PROD           = 'http://127.0.0.1:8092'
         DIR_STAGING        = 'C:/ftp/staging'
         DIR_PROD           = 'C:/ftp/produccion'
 
-        // Selenium Server instalado en la máquina de Jenkins
         SELENIUM_URL       = 'http://127.0.0.1:4444'
         SELENIUM_JAR       = 'C:\\selenium\\selenium-server-4.51.0.jar'
 
-        // Destinatarios del correo (separar con comas: equipo y profesor)
         NOTIFY_LIST        = 'denilson.dequech@gmail.com, keylor.garcia.corrales@est.una.ac.cr, daylan1028@gmail.com, junior.rivas.parrales@est.una.ac.cr, taysong252@gmail.com, andresbaltodano11uni@gmail.com'
 
-        // Herramientas en el PATH del servicio de Jenkins (ajustar si están en otra ruta)
         PATH = "C:\\Program Files\\Git\\cmd;C:\\xampp-windows-x64-8.2.12-0-VS16\\xampp\\php;C:\\ProgramData\\ComposerSetup\\bin;${env.PATH}"
         COMPOSER_HOME      = 'C:\\ProgramData\\Jenkins\\composer-home'
-
-        // La base de datos de pruebas se define en phpunit.xml y .env.testing.
-        // No se exportan DB_* de forma global: si se hiciera, sobreescribirian el
-        // .env propio de staging/produccion al ejecutar artisan durante el despliegue.
     }
 
     stages {
-
-        // ------------------------------------------------------------------
         stage('1. Obtener código (develop)') {
             steps {
                 git branch: 'develop', url: env.REPO_DESARROLLO, credentialsId: env.GIT_CREDENTIALS
@@ -99,7 +77,6 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
         stage('2. Preparar entorno y controles de calidad') {
             steps {
                 bat 'if not exist reports mkdir reports'
@@ -110,7 +87,6 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
         stage('3. Pruebas unitarias (PHPUnit)') {
             steps {
                 script { resumen.unitarias = 'FALLARON' }
@@ -131,12 +107,10 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
         stage('4. Gestión de cambios en la base de datos') {
             steps {
                 script { resumen.bd = 'FALLÓ' }
 
-                // 4a) Migraciones pendientes respecto a la versión registrada en staging (solo lectura)
                 withCredentials([usernamePassword(credentialsId: env.DB_STAGING_CRED,
                                                   usernameVariable: 'DB_USERNAME',
                                                   passwordVariable: 'DB_PASSWORD')]) {
@@ -157,7 +131,6 @@ pipeline {
                     }
                 }
 
-                // 4b) Validar que todas las migraciones se aplican limpias en la BD de pruebas
                 withCredentials([usernamePassword(credentialsId: env.DB_TEST_CRED,
                                                   usernameVariable: 'DB_USERNAME',
                                                   passwordVariable: 'DB_PASSWORD')]) {
@@ -169,7 +142,6 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
         stage('5. Empaquetar artefacto de despliegue') {
             steps {
                 script { resumen.paquete = 'FALLÓ' }
@@ -188,7 +160,6 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
         stage('6. Merge controlado develop -> main') {
             steps {
                 script { resumen.merge = 'FALLÓ' }
@@ -208,7 +179,6 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
         stage('7. Despliegue en staging (FTP)') {
             steps {
                 script { resumen.staging = 'FALLÓ' }
@@ -217,10 +187,8 @@ pipeline {
                                                   passwordVariable: 'FTP_PASSWORD')]) {
                     bat "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\desplegar-ftp.ps1 -LocalPath \"%WORKSPACE%\\build\" -FtpUrl \"${env.FTP_STAGING_URL}\" -RemoteDirectory \"${env.FTP_STAGING_DIR}\" -UseSsl ${env.FTP_USE_SSL}"
                 }
-                // Migraciones en la BD de staging (usa el .env propio del ambiente, que nunca se sube)
                 dir(env.DIR_STAGING) {
                     bat 'php artisan migrate --force'
-                    // Crea o actualiza el administrador inicial (el seeder usa updateOrCreate, es repetible).
                     bat 'php artisan db:seed --class=AdminUsuarioSeeder --force'
                 }
                 verificarSitio("${env.URL_STAGING}/login")
@@ -228,7 +196,6 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
         stage('8. Pruebas funcionales (Selenium)') {
             steps {
                 script { resumen.selenium = 'FALLARON' }
@@ -258,13 +225,11 @@ pipeline {
             }
         }
 
-                // ------------------------------------------------------------------
         stage('9. Evaluación de resultados y autorización') {
             steps {
                 script {
                     def fallas = []
 
-                    // Validar todas las etapas anteriores
                     if (resumen.unitarias != 'APROBADAS') {
                         fallas << 'pruebas unitarias'
                     }
@@ -289,7 +254,6 @@ pipeline {
                         fallas << 'pruebas funcionales'
                     }
 
-                    // Si existe alguna falla, detener el pipeline
                     if (fallas) {
                         resumen.autorizacion = 'DENEGADA'
 
@@ -299,12 +263,9 @@ pipeline {
                         )
                     }
 
-                    // Solicitar autorización manual durante 5 minutos
                     if (params.APROBACION_MANUAL) {
-
                         try {
                             timeout(time: 5, unit: 'MINUTES') {
-
                                 input(
                                     message: '¿Autorizar la publicación en producción?',
                                     ok: 'Autorizar'
@@ -316,28 +277,20 @@ pipeline {
                             echo 'Publicación autorizada manualmente.'
 
                         } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException e) {
-
-                            // Comprobar si la interrupción fue por timeout
                             def fueTimeout = e.causes?.any {
                                 it.class.name.contains('ExceededTimeout')
                             }
 
                             if (fueTimeout) {
-
                                 resumen.autorizacion =
                                     'Automática (tiempo de espera agotado)'
 
                                 echo 'Se agotaron los 5 minutos. Autorizando automáticamente la publicación.'
-
                             } else {
-
-                                // Si alguien cancela manualmente, detener
                                 throw e
                             }
                         }
-
                     } else {
-
                         resumen.autorizacion =
                             'Automática (todas las etapas aprobadas)'
 
@@ -347,11 +300,9 @@ pipeline {
             }
         }
 
-        // ------------------------------------------------------------------
         stage('10. Despliegue en producción (FTP)') {
             steps {
                 script { resumen.produccion = 'FALLÓ' }
-                // Mismo artefacto (carpeta build) que ya fue validado en staging
                 withCredentials([usernamePassword(credentialsId: env.FTP_PROD_CRED,
                                                   usernameVariable: 'FTP_USER',
                                                   passwordVariable: 'FTP_PASSWORD')]) {
@@ -367,7 +318,6 @@ pipeline {
         }
     }
 
-    // ----------------------------------------------------------------------
     post {
         always {
             script {

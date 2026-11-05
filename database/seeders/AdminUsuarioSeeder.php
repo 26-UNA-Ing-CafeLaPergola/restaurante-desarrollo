@@ -9,11 +9,6 @@ use RuntimeException;
 
 class AdminUsuarioSeeder extends Seeder
 {
-    /**
-     * Crea el administrador inicial del sistema.
-     *
-     * Lee las credenciales desde las variables de entorno ADMIN_CORREO y ADMIN_PASSWORD.
-     */
     public function run(): void
     {
         $correo = env('ADMIN_CORREO');

@@ -55,14 +55,12 @@ class UsuarioExportarTest extends TestCase
         $mesero = $this->crearUsuario('carlos.mesero@restaurante.com', 'mesero', true, 'Carlos Mesero');
         $cocina = $this->crearUsuario('maria.cocina@restaurante.com', 'cocina', true, 'María Cocina');
 
-        // Filtro por rol
         $responseRol = $this->actingAs($admin)->get(route('admin.usuarios.exportar', ['rol' => 'mesero']));
         $contenidoRol = $responseRol->streamedContent();
 
         $this->assertStringContainsString('carlos.mesero@restaurante.com', $contenidoRol);
         $this->assertStringNotContainsString('maria.cocina@restaurante.com', $contenidoRol);
 
-        // Filtro por búsqueda
         $responseBuscar = $this->actingAs($admin)->get(route('admin.usuarios.exportar', ['buscar' => 'María']));
         $contenidoBuscar = $responseBuscar->streamedContent();
 

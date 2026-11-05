@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
-    /**
-     * Muestra el formulario de inicio de sesión.
-     */
     public function showLoginForm()
     {
         if (Auth::check()) {
@@ -23,13 +20,6 @@ class LoginController extends Controller
         return view('auth.login');
     }
 
-    /**
-     * Valida las credenciales y autentica al usuario.
-     *
-     * - Credenciales incorrectas: mensaje genérico ("Credenciales incorrectas").
-     * - Cuenta bloqueada: se rechaza el acceso mostrando el tiempo restante.
-     * - Login correcto: reinicia el contador de intentos fallidos.
-     */
     public function login(LoginRequest $request): RedirectResponse
     {
         $credentials = $request->only('correo', 'password');
@@ -52,7 +42,6 @@ class LoginController extends Controller
         if (Auth::attempt($credentials, false)) {
             $request->session()->regenerate();
 
-            /** @var User $user */
             $user = Auth::user();
             $user->reiniciarIntentosFallidos();
             $user->update([
@@ -72,14 +61,10 @@ class LoginController extends Controller
         ])->withInput(['correo' => $request->correo]);
     }
 
-    /**
-     * Cierra la sesión del usuario.
-     */
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
 
-        // Invalida la sesión actual y regenera el token CSRF.
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

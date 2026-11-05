@@ -1,0 +1,157 @@
+1. INTRODUCCIÓN
+
+Esta guía explica cómo configurar Jenkins para ejecutar automáticamente las pruebas y el despliegue del proyecto La Pérgola. Se utilizará GitHub para obtener el código, PHPUnit para las pruebas unitarias, Selenium para las pruebas funcionales y FTP para publicar la aplicación.
+
+2. INSTALACIÓN DE PLUGINS
+
+Ingresar a Jenkins y dirigirse a Administrar Jenkins, Plugins y Plugins disponibles.
+
+Buscar e instalar los siguientes plugins:
+
+Git
+Pipeline
+JUnit
+Email Extension
+Timestamper
+Credentials Binding
+
+Reiniciar Jenkins si lo solicita.
+
+3. CONFIGURACIÓN DE HERRAMIENTAS
+
+Verificar que estén instalados Git, PHP, Composer, Java y XAMPP.
+
+Agregar las rutas de Git, PHP y Composer a las variables de entorno PATH de Windows.
+
+Comprobar que Jenkins pueda ejecutar los comandos git, php, composer y java.
+
+4. CONFIGURACIÓN DE BASES DE DATOS
+
+Abrir phpMyAdmin o MySQL y crear las siguientes bases de datos:
+
+restaurante_test
+restaurante_staging
+
+La base de datos de producción debe mantenerse separada de las anteriores.
+
+Verificar que los usuarios y contraseñas configurados tengan los permisos necesarios.
+
+5. CONFIGURACIÓN DE CREDENCIALES
+
+En Jenkins, ingresar a Administrar Jenkins, Credentials y agregar las credenciales necesarias.
+
+Utilizar los siguientes identificadores:
+
+github-credentials: usuario y token de GitHub.
+
+db-test-credentials: credenciales de la base de datos de pruebas.
+
+db-staging-credentials: credenciales de la base de datos de staging.
+
+staging-admin-credentials: usuario y contraseña del administrador de pruebas.
+
+ftp-staging-credentials: credenciales FTP del ambiente de pruebas.
+
+ftp-prod-credentials: credenciales FTP de producción.
+
+Estas credenciales deben configurarse en Jenkins para evitar escribir contraseñas directamente en el código.
+
+6. CONFIGURACIÓN DEL SERVIDOR FTP
+
+Crear la carpeta C:\ftp.
+
+Dentro de ella, crear dos carpetas:
+
+C:\ftp\staging
+
+C:\ftp\produccion
+
+Configurar el servidor FTP para que permita publicar los archivos del proyecto en ambas ubicaciones.
+
+Verificar que las credenciales tengan permisos de escritura.
+
+7. CONFIGURACIÓN DE LOS AMBIENTES
+
+Configurar Apache para que el ambiente de pruebas utilice la siguiente dirección:
+
+http://127.0.0.1:8091/login
+
+El ambiente de producción utilizará:
+
+http://127.0.0.1:8092/login
+
+Cada ambiente debe tener su propia configuración y archivo .env. Estos archivos no deben incluirse dentro del paquete que se despliega.
+
+8. CONFIGURACIÓN DE SELENIUM
+
+Descargar Selenium Server y guardar el archivo JAR en la carpeta C:\selenium.
+
+La ruta utilizada será:
+
+C:\selenium\selenium-server-4.51.0.jar
+
+Ejecutar Selenium Server antes de realizar las pruebas funcionales.
+
+El servidor debe estar disponible en el puerto 4444.
+
+9. CONFIGURACIÓN DEL CORREO ELECTRÓNICO
+
+En Jenkins, ingresar a Administrar Jenkins y configurar el servidor SMTP.
+
+Agregar el servidor, puerto, usuario y contraseña correspondientes.
+
+También se debe configurar la lista de destinatarios que recibirán las notificaciones del resultado de la ejecución.
+
+10. CREACIÓN DEL PIPELINE
+
+En Jenkins, seleccionar Nueva tarea y crear un proyecto de tipo Pipeline.
+
+Configurar el origen del código mediante Pipeline script from SCM.
+
+Seleccionar Git e ingresar el repositorio:
+
+https://github.com/26-UNA-Ing-CafeLaPergola/restaurante-desarrollo.git
+
+Seleccionar las credenciales github-credentials.
+
+En la rama especificar:
+
+*/develop
+
+En Script Path colocar:
+
+Jenkinsfile
+
+Guardar los cambios.
+
+También se puede configurar la revisión automática del repositorio utilizando la siguiente expresión:
+
+H/5 * * * *
+
+11. EJECUCIÓN DEL PIPELINE
+
+Antes de ejecutar el proyecto, verificar que MySQL, Apache, el servidor FTP y Selenium estén funcionando.
+
+Ingresar a Jenkins, abrir el proyecto y seleccionar Build Now.
+
+Jenkins obtendrá el código del repositorio, instalará las dependencias, ejecutará las pruebas PHPUnit, validará las migraciones y realizará las pruebas funcionales con Selenium.
+
+Si las validaciones son correctas, continuará con el proceso de despliegue según las etapas definidas en el Jenkinsfile.
+
+Al finalizar, se enviará una notificación por correo electrónico con el resultado de la ejecución.
+
+12. SOLUCIÓN DE PROBLEMAS COMUNES
+
+Si Jenkins no reconoce PHP o Composer, verificar las variables de entorno PATH.
+
+Si ocurre un error de conexión con MySQL, revisar el puerto, usuario, contraseña y nombre de la base de datos.
+
+Si Selenium no inicia, verificar que Java esté instalado y que el puerto 4444 esté disponible.
+
+Si FTP presenta errores de autenticación, revisar las credenciales y los permisos de las carpetas.
+
+Si falla la actualización de la rama principal, verificar los permisos del token de GitHub.
+
+Si no se reciben correos, revisar la configuración SMTP y los destinatarios.
+
+Es importante revisar la consola de Jenkins para identificar el paso exacto en el que ocurrió el error.

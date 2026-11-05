@@ -103,7 +103,6 @@ class UserTest extends TestCase
         $this->assertEquals(2, $user->intentos_fallidos);
         $this->assertFalse($user->estaBloqueada());
 
-        // Al alcanzar el máximo de intentos fallidos se bloquea la cuenta.
         $user->registrarIntentoFallido();
         $user->registrarIntentoFallido();
         $user->registrarIntentoFallido();
@@ -112,7 +111,6 @@ class UserTest extends TestCase
         $this->assertNotNull($user->bloqueado_hasta);
         $this->assertTrue($user->estaBloqueada());
 
-        // Al iniciar sesión correctamente se reinician los intentos.
         $user->reiniciarIntentosFallidos();
 
         $this->assertEquals(0, $user->intentos_fallidos);

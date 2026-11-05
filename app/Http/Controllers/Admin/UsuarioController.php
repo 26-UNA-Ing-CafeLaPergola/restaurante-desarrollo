@@ -13,14 +13,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UsuarioController extends Controller
 {
-    /**
-     * Roles internos que se pueden asignar desde la administración.
-     */
     private const ROLES = ['administrador', 'mesero', 'cocina', 'cliente'];
 
-    /**
-     * Lista los usuarios del sistema con búsqueda y filtros (solo administradores).
-     */
     public function index(Request $request): View
     {
         $filtros = [
@@ -63,9 +57,6 @@ class UsuarioController extends Controller
         ]);
     }
 
-    /**
-     * Muestra el formulario de creación de un usuario interno.
-     */
     public function create(): View
     {
         return view('admin.usuarios.create');
@@ -76,9 +67,6 @@ class UsuarioController extends Controller
         return view('admin.usuarios.edit', compact('usuario'));
     }
 
-    /**
-     * Crea un usuario interno (administrador, mesero o cocina).
-     */
     public function store(CrearUsuarioRequest $request): RedirectResponse
     {
         User::create([
@@ -119,9 +107,6 @@ class UsuarioController extends Controller
         return redirect()->route('admin.usuarios')->with('mensaje', 'Los datos del usuario se actualizaron.');
     }
 
-    /**
-     * Activa o desactiva una cuenta sin eliminarla (baja lógica).
-     */
     public function cambiarEstado(User $usuario): RedirectResponse
     {
         if ($usuario->is(auth()->user())) {
@@ -148,9 +133,6 @@ class UsuarioController extends Controller
         return redirect()->route('admin.usuarios')->with('mensaje', $mensaje);
     }
 
-    /**
-     * Desbloquea una cuenta bloqueada por múltiples intentos fallidos.
-     */
     public function desbloquear(User $usuario): RedirectResponse
     {
         $usuario->reiniciarIntentosFallidos();
@@ -159,9 +141,6 @@ class UsuarioController extends Controller
             ->with('mensaje', 'La cuenta de '.$usuario->nombre_completo.' ha sido desbloqueada.');
     }
 
-    /**
-     * Exporta el listado de usuarios a formato CSV respetando los filtros activos.
-     */
     public function exportar(Request $request): StreamedResponse
     {
         $filtros = [
@@ -194,10 +173,8 @@ class UsuarioController extends Controller
         return response()->streamDownload(function () use ($usuarios) {
             $handle = fopen('php://output', 'w');
 
-            // BOM UTF-8 para compatibilidad directa con Microsoft Excel en Windows
             fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
 
-            // Encabezados del archivo CSV
             fputcsv($handle, [
                 'ID',
                 'Nombre Completo',

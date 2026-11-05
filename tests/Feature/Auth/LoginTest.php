@@ -86,7 +86,6 @@ class LoginTest extends TestCase
             'intentos_fallidos' => 0,
         ]);
 
-        // Primeros 4 intentos fallidos: el usuario aún no está bloqueado.
         for ($intento = 1; $intento <= 4; $intento++) {
             $response = $this->post(route('login'), [
                 'correo' => $user->correo,
@@ -101,7 +100,6 @@ class LoginTest extends TestCase
             'intentos_fallidos' => 4,
         ]);
 
-        // Al llegar al 5.º intento fallido la cuenta se bloquea.
         $response = $this->post(route('login'), [
             'correo' => $user->correo,
             'password' => 'WrongPass1',
@@ -113,7 +111,6 @@ class LoginTest extends TestCase
         $this->assertNotNull($user->bloqueado_hasta);
         $this->assertTrue($user->estaBloqueada());
 
-        // Mientras la cuenta esté bloqueada se rechaza cualquier intento.
         $response = $this->post(route('login'), [
             'correo' => $user->correo,
             'password' => 'Password123',
@@ -163,8 +160,6 @@ class LoginTest extends TestCase
             'rol' => 'cliente',
         ]);
 
-        // Flujo de navegador: primero se obtiene la página, se toma el token
-        // CSRF de la sesión y luego se envía el formulario de login.
         $response = $this->get(route('login'));
         $response->assertOk();
 
