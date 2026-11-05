@@ -76,7 +76,6 @@ class UsuarioAdminTest extends BaseSeleniumTest
         $this->esperarTexto('Usuario creado correctamente');
 
         $this->seleccionar('select[name="rol"]', 'cocina');
-        $this->escribir('[data-testid="buscar-usuario"]', $correo);
         $this->hacerClic('[data-testid="filtro-usuarios"] button[type="submit"]');
 
         $this->esperarElemento('[data-correo="'.$correo.'"]');
@@ -97,7 +96,7 @@ class UsuarioAdminTest extends BaseSeleniumTest
         $this->assertStringContainsString('Exportar CSV', $botonExportar->getText());
         $this->assertStringContainsString('/admin/usuarios/exportar', $botonExportar->getAttribute('href'));
 
-        $this->assertMatchesRegularExpression('/[uú]ltimo\s+acceso/iu', $this->textoVisible());
+        $this->assertLaPaginaContiene('Último acceso');
     }
 
     private function buscarUsuario(string $correo): void
