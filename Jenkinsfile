@@ -57,6 +57,8 @@ pipeline {
         DIR_STAGING        = 'C:/ftp/staging'
         DIR_PROD           = 'C:/ftp/produccion'
 
+        // PRUEBA 23
+
         SELENIUM_URL       = 'http://127.0.0.1:4444'
         SELENIUM_JAR       = 'C:\\selenium\\selenium-server-4.51.0.jar'
 
