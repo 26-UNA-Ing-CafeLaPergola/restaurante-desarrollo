@@ -33,12 +33,8 @@ class UsuarioExportarTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type'));
-        $disposition = (string) $response->headers->get('Content-Disposition');
-        $this->assertTrue(
-            str_contains($disposition, 'attachment; filename="usuarios_pergola_') ||
-            str_contains($disposition, 'attachment; filename=usuarios_pergola_'),
-            'El encabezado Content-Disposition no contiene el nombre de archivo esperado: '.$disposition
-        );
+        $this->assertStringContainsString('attachment; filename=', $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('usuarios_pergola_', $response->headers->get('Content-Disposition'));
 
         $contenido = $response->streamedContent();
 
