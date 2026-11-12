@@ -24,7 +24,7 @@
             <div><h2>Personas y accesos</h2><p class="subtle">Crea, actualiza, filtra y administra las cuentas de tu restaurante.</p></div>
             <div class="actions">
                 <a href="{{ route('admin.usuarios.exportar', request()->query()) }}" class="button button-light" data-testid="btn-exportar-usuarios">📥 Exportar CSV</a>
-                <a href="{{ route('admin.usuarios.create') }}" class="button" data-testid="btn-nuevo-usuario">＋ Añadir usuario</a>
+                <a href="{{ route('admin.usuarios.create') }}" class="button" data-testid="btn-nuevo-usuario">+ Añadir usuario</a>
             </div>
         </div>
 
@@ -70,9 +70,9 @@
                                 @if ($usuario->estaBloqueada())
                                     <span class="badge" style="background:#fff3cd;color:#856404" data-testid="estado-usuario">Bloqueada</span>
                                 @elseif ($usuario->estaActivo())
-                                    <span class="badge" style="background:#e6f2e4;color:#3f6b38" data-testid="estado-usuario">Activa</span>
+                                    <span class="badge" style="background:#eaf1e8;color:#355333" data-testid="estado-usuario">Activa</span>
                                 @else
-                                    <span class="badge" style="background:#f8e6e3;color:#9b3d33" data-testid="estado-usuario">Inactiva</span>
+                                    <span class="badge" style="background:#faeeec;color:#8f342b" data-testid="estado-usuario">Inactiva</span>
                                 @endif
                             </td>
                             <td><span class="subtle" data-testid="ultimo-acceso">{{ $usuario->ultimo_acceso_formateado }}</span></td>

@@ -21,7 +21,7 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/panel', [PanelController::class, 'index'])->name('panel');
 
     Route::get('/mi-cuenta', function () {
-        abort_unless(auth()->user()->rol === 'cliente', 403);
+        abort_unless(in_array(auth()->user()->rol, ['cliente', 'mesero', 'cocina']), 403);
         return view('cliente.inicio', ['user' => auth()->user()]);
     })->name('cliente.inicio');
 
