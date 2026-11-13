@@ -118,6 +118,36 @@ class UserTest extends TestCase
         $this->assertFalse($user->estaBloqueada());
     }
 
+    public function test_password_incorrecta_no_pasa_verificacion_de_hash(): void
+    {
+        $hash = Hash::make('Password123');
+
+        $this->assertFalse(Hash::check('wrongpassword', $hash));
+        $this->assertFalse(Hash::check('', $hash));
+        $this->assertFalse(Hash::check('password123', $hash)); // sin mayúscula
+        $this->assertTrue(Hash::check('Password123', $hash));  // solo la correcta pasa
+    }
+
+    public function test_registrar_intento_fallido_no_bloquea_antes_del_limite(): void
+    {
+        $user = User::create([
+            'nombre_completo' => 'Juan Pérez',
+            'correo'          => 'juan@example.com',
+            'password'        => Hash::make('Password123'),
+            'rol'             => 'cliente',
+        ]);
+
+        // 4 intentos: todavía NO debe bloquearse
+        $user->registrarIntentoFallido();
+        $user->registrarIntentoFallido();
+        $user->registrarIntentoFallido();
+        $user->registrarIntentoFallido();
+
+        $this->assertEquals(4, $user->intentos_fallidos);
+        $this->assertNull($user->bloqueado_hasta, 'Con 4 intentos la cuenta NO debe bloquearse todavía');
+        $this->assertFalse($user->estaBloqueada());
+    }
+
     public function test_ultimo_acceso_formateado_y_campos_de_auditoria(): void
     {
         $user = User::create([
