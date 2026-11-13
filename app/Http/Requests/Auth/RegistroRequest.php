@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Rules\CorreoConDominio;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RegistroRequest extends FormRequest
@@ -15,10 +16,10 @@ class RegistroRequest extends FormRequest
     {
         return [
             'nombre_completo' => ['required', 'string', 'max:120'],
-            'correo' => ['required', 'string', 'email:rfc', 'max:150', 'unique:users,correo'],
-            'telefono' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]{1,20}$/'],
+            'correo' => ['required', 'string', 'email:rfc', 'max:150', 'unique:users,correo', new CorreoConDominio()],
+            'telefono' => ['nullable', 'string', 'max:30'],
             'direccion' => ['nullable', 'string', 'max:255'],
-            'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/'],
+            'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).+$/'],
             'password_confirmation' => ['required', 'string', 'min:8', 'same:password'],
         ];
     }
@@ -37,7 +38,7 @@ class RegistroRequest extends FormRequest
             'direccion.max' => 'La dirección no puede superar los 255 caracteres.',
             'password.required' => 'La contraseña es obligatoria.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
-            'password.regex' => 'La contraseña debe contener al menos una letra y un número.',
+            'password.regex' => 'La contraseña debe tener al menos una mayúscula, una minúscula y un número.',
             'password_confirmation.required' => 'La confirmación de la contraseña es obligatoria.',
             'password_confirmation.same' => 'Las contraseñas no coinciden.',
         ];

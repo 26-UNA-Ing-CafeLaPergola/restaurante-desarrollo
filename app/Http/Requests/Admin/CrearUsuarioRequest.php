@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Rules\CorreoConDominio;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CrearUsuarioRequest extends FormRequest
@@ -15,10 +16,10 @@ class CrearUsuarioRequest extends FormRequest
     {
         return [
             'nombre_completo' => ['required', 'string', 'max:120'],
-            'correo' => ['required', 'string', 'email:rfc', 'max:150', 'unique:users,correo'],
-            'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/'],
+            'correo' => ['required', 'string', 'email:rfc', 'max:150', 'unique:users,correo', new CorreoConDominio()],
+            'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).+$/'],
             'rol' => ['required', 'string', 'in:administrador,mesero,cocina,cliente'],
-            'telefono' => ['nullable', 'string', 'max:20'],
+            'telefono' => ['nullable', 'string', 'max:30'],
             'direccion' => ['nullable', 'string', 'max:255'],
         ];
     }
@@ -34,7 +35,7 @@ class CrearUsuarioRequest extends FormRequest
             'correo.unique' => 'El correo ya está registrado.',
             'password.required' => 'La contraseña es obligatoria.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
-            'password.regex' => 'La contraseña debe contener al menos una letra y un número.',
+            'password.regex' => 'La contraseña debe tener al menos una mayúscula, una minúscula y un número.',
             'rol.required' => 'El rol es obligatorio.',
             'rol.in' => 'Selecciona un rol válido.',
         ];

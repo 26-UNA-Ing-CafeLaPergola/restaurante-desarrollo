@@ -9,9 +9,6 @@
 @endsection
 
 @section('content')
-    @if (session('mensaje'))<div class="alert alert-success">{{ session('mensaje') }}</div>@endif
-    @if (session('error'))<div class="alert alert-error">{{ session('error') }}</div>@endif
-
     <div class="stats">
         <div class="stat"><div class="stat-label">Personas en el equipo</div><div class="stat-value">{{ $estadisticas['total'] }}</div></div>
         <div class="stat"><div class="stat-label">Cuentas activas</div><div class="stat-value">{{ $estadisticas['activos'] }}</div></div>
@@ -57,6 +54,12 @@
             </div>
         </form>
 
+@if (session('mensaje'))
+    <div class="alert alert-success" id="flash-msg">{{ session('mensaje') }}</div>
+@endif
+@if (session('error'))
+    <div class="alert alert-error" id="flash-msg">{{ session('error') }}</div>
+@endif
         <div class="table-wrap">
             <table>
                 <thead><tr><th>Persona</th><th>Teléfono</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead>
@@ -102,4 +105,29 @@
             <div style="margin-top:18px">{{ $usuarios->links() }}</div>
         @endif
     </section>
+@if (session('mensaje') || session('error'))
+<script>
+    setTimeout(function(){
+        var el = document.getElementById('flash-msg');
+        if(el){
+            el.style.transition = 'opacity 0.8s ease, max-height 0.8s ease, margin 0.8s ease, padding 0.8s ease';
+            el.style.overflow = 'hidden';
+            el.style.maxHeight = el.scrollHeight + 'px';
+
+            requestAnimationFrame(function(){
+                el.style.opacity = '0';
+                el.style.maxHeight = '0px';
+                el.style.marginTop = '0px';
+                el.style.marginBottom = '0px';
+                el.style.paddingTop = '0px';
+                el.style.paddingBottom = '0px';
+            });
+
+            setTimeout(function(){
+                el.remove();
+            }, 850);
+        }
+    }, 4000);
+</script>
+@endif
 @endsection

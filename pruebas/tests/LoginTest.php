@@ -22,6 +22,17 @@ class LoginTest extends BaseSeleniumTest
         $this->assertLaPaginaContiene('Credenciales incorrectas');
     }
 
+    public function test_login_con_correo_inexistente_muestra_error(): void
+    {
+        $this->visitar('/login');
+        $this->escribir('input[name="correo"]', 'usuario.que.no.existe.nunca@fake-dominio.com');
+        $this->escribir('input[name="password"]', 'CualquierClave1');
+        $this->hacerClic('button[type="submit"]');
+
+        $this->esperarTexto('Credenciales incorrectas');
+        $this->assertLaPaginaContiene('Credenciales incorrectas');
+    }
+
     public function test_un_cliente_puede_registrarse_y_entrar_a_su_espacio(): void
     {
         $correo = 'cliente.selenium.'.date('YmdHis').'@example.com';

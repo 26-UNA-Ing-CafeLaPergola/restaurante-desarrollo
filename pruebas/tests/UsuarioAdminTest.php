@@ -6,6 +6,35 @@ use Facebook\WebDriver\WebDriverBy;
 
 class UsuarioAdminTest extends BaseSeleniumTest
 {
+    public function test_crear_usuario_con_correo_duplicado_muestra_error(): void
+    {
+        $this->iniciarSesionAdministrador();
+
+        // Crear el primer usuario con un correo único
+        $correo = 'duplicado.selenium.'.date('YmdHis').'@example.com';
+
+        $this->hacerClic('[data-testid="btn-nuevo-usuario"]');
+        $this->esperarElemento('[data-testid="nombre_completo"]');
+        $this->escribir('[data-testid="nombre_completo"]', 'Usuario Original');
+        $this->escribir('[data-testid="correo"]', $correo);
+        $this->seleccionar('[data-testid="rol"]', 'mesero');
+        $this->escribir('[data-testid="password"]', 'Original1234');
+        $this->hacerClic('[data-testid="btn-crear-usuario"]');
+        $this->esperarTexto('Usuario creado correctamente');
+
+        // Intentar crear un segundo usuario con el MISMO correo
+        $this->hacerClic('[data-testid="btn-nuevo-usuario"]');
+        $this->esperarElemento('[data-testid="nombre_completo"]');
+        $this->escribir('[data-testid="nombre_completo"]', 'Usuario Duplicado');
+        $this->escribir('[data-testid="correo"]', $correo);
+        $this->seleccionar('[data-testid="rol"]', 'mesero');
+        $this->escribir('[data-testid="password"]', 'Duplicado1234');
+        $this->hacerClic('[data-testid="btn-crear-usuario"]');
+
+        $this->esperarTexto('El correo ya está registrado');
+        $this->assertLaPaginaContiene('El correo ya está registrado');
+    }
+
     public function test_administrador_crea_busca_desactiva_y_elimina_un_usuario(): void
     {
         $this->iniciarSesionAdministrador();

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistroController;
+use App\Http\Controllers\Cliente\ClienteController;
 use App\Http\Controllers\PanelController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,10 +21,13 @@ Route::post('/registro', [RegistroController::class, 'store'])->name('registro.s
 Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/panel', [PanelController::class, 'index'])->name('panel');
 
-    Route::get('/mi-cuenta', function () {
-        abort_unless(in_array(auth()->user()->rol, ['cliente', 'mesero', 'cocina']), 403);
-        return view('cliente.inicio', ['user' => auth()->user()]);
-    })->name('cliente.inicio');
+    Route::middleware('rol:cliente,mesero,cocina')->group(function () {
+        Route::get('/mi-cuenta', [ClienteController::class, 'inicio'])->name('cliente.inicio');
+        Route::get('/mi-cuenta/perfil', [ClienteController::class, 'perfil'])->name('cliente.perfil');
+        Route::get('/mi-cuenta/editar', [ClienteController::class, 'editarForm'])->name('cliente.editar');
+        Route::put('/mi-cuenta/editar', [ClienteController::class, 'actualizar'])->name('cliente.actualizar');
+        Route::put('/mi-cuenta/contrasena', [ClienteController::class, 'cambiarPassword'])->name('cliente.contrasena');
+    });
 
     Route::middleware('rol:administrador')->group(function () {
         Route::get('/admin/usuarios', [UsuarioController::class, 'index'])->name('admin.usuarios');

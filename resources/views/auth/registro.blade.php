@@ -20,7 +20,7 @@
                 <div class="form-grid">
                     <div class="field full"><label for="nombre_completo">Nombre completo</label><input type="text" class="@error('nombre_completo') is-invalid @enderror" id="nombre_completo" name="nombre_completo" value="{{ old('nombre_completo') }}" required maxlength="120" autocomplete="name" placeholder="Tu nombre">@error('nombre_completo')<div class="error">{{ $message }}</div>@enderror</div>
                     <div class="field full"><label for="correo">Correo electrónico</label><input type="email" class="@error('correo') is-invalid @enderror" id="correo" name="correo" value="{{ old('correo') }}" required autocomplete="email" placeholder="tu@correo.com">@error('correo')<div class="error">{{ $message }}</div>@enderror</div>
-                    <div class="field"><label for="telefono">Teléfono <span class="hint">· opcional</span></label><input type="text" class="@error('telefono') is-invalid @enderror" id="telefono" name="telefono" value="{{ old('telefono') }}" maxlength="20" autocomplete="tel" placeholder="8888-8888">@error('telefono')<div class="error">{{ $message }}</div>@enderror</div>
+                    <div class="field"><label for="telefono_display">Teléfono <span class="hint">· opcional</span></label><input id="telefono_display" type="tel" placeholder="Número de teléfono" class="@error('telefono') is-invalid @enderror" style="padding-left:52px"><input type="hidden" id="telefono" name="telefono" value="{{ old('telefono') }}">@error('telefono')<div class="error">{{ $message }}</div>@enderror</div>
                     <div class="field"><label for="direccion">Dirección <span class="hint">· opcional</span></label><input type="text" class="@error('direccion') is-invalid @enderror" id="direccion" name="direccion" value="{{ old('direccion') }}" placeholder="Tu ubicación">@error('direccion')<div class="error">{{ $message }}</div>@enderror</div>
                     <div class="field"><label for="password">Contraseña</label><input type="password" class="@error('password') is-invalid @enderror" id="password" name="password" required autocomplete="new-password" placeholder="Crea una contraseña">@error('password')<div class="error">{{ $message }}</div>@enderror<div class="hint">Mínimo 8 caracteres, una letra y un número.</div></div>
                     <div class="field"><label for="password_confirmation">Confirmar contraseña</label><input type="password" class="@error('password_confirmation') is-invalid @enderror" id="password_confirmation" name="password_confirmation" required autocomplete="new-password" placeholder="Repítela aquí">@error('password_confirmation')<div class="error">{{ $message }}</div>@enderror</div>
@@ -30,5 +30,21 @@
             <div class="switch">¿Ya tienes una cuenta? <a href="{{ route('login') }}">Inicia sesión</a></div>
         </main>
     </div>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23.3.2/build/css/intlTelInput.css">
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23.3.2/build/js/intlTelInput.min.js"></script>
+<script>
+var input = document.querySelector("#telefono_display");
+var hiddenInput = document.querySelector("#telefono");
+var iti = window.intlTelInput(input, {
+    initialCountry: "cr",
+    preferredCountries: ["cr", "us", "mx", "gt", "hn", "ni", "pa", "sv"],
+    separateDialCode: true,
+    utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@23.3.2/build/js/utils.js"
+});
+if(hiddenInput.value){ iti.setNumber(hiddenInput.value); }
+document.querySelector('form').addEventListener('submit', function(){
+    hiddenInput.value = iti.getNumber();
+});
+</script>
 </body>
 </html>
