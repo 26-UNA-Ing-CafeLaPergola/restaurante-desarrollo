@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CrearUsuarioRequest;
 use App\Models\User;
+use App\Rules\CorreoConDominio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -85,15 +86,15 @@ class UsuarioController extends Controller
     {
         $datos = $request->validate([
             'nombre_completo' => ['required', 'string', 'max:120'],
-            'correo' => ['required', 'string', 'email:rfc', 'max:150', 'unique:users,correo,'.$usuario->id],
-            'telefono' => ['nullable', 'string', 'max:20'],
+            'correo' => ['required', 'string', 'email:rfc', 'max:150', 'unique:users,correo,'.$usuario->id, new CorreoConDominio()],
+            'telefono' => ['nullable', 'string', 'max:30'],
             'direccion' => ['nullable', 'string', 'max:255'],
             'rol' => ['required', 'string', 'in:'.implode(',', self::ROLES)],
-            'password' => ['nullable', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\\d).+$/'],
+            'password' => ['nullable', 'string', 'min:8', 'regex:/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).+$/'],
         ], [
             'correo.unique' => 'Ese correo ya está registrado.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
-            'password.regex' => 'La contraseña debe contener al menos una letra y un número.',
+            'password.regex' => 'La contraseña debe tener al menos una mayúscula, una minúscula y un número.',
         ]);
 
         if (! empty($datos['password'])) {
