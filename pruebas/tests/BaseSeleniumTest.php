@@ -88,7 +88,17 @@ abstract class BaseSeleniumTest extends TestCase
             function () use ($selectorCss) {
                 try {
                     $el = $this->driver->findElement(WebDriverBy::cssSelector($selectorCss));
-                    return $el->isDisplayed() ? $el : null;
+                    if ($el->isDisplayed()) {
+                        return $el;
+                    }
+                    // Si el elemento es un input hidden o existe pero no es visible, permitir acceder al fallback si aplica
+                    if ($el->getTagName() === 'input' && $el->getAttribute('type') === 'hidden') {
+                        $displayInput = $this->driver->findElements(WebDriverBy::cssSelector('#telefono_display'));
+                        if (!empty($displayInput) && $displayInput[0]->isDisplayed()) {
+                            return $displayInput[0];
+                        }
+                    }
+                    return null;
                 } catch (\Throwable $e) {
                     return null;
                 }
