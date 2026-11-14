@@ -49,6 +49,7 @@ class LoginTest extends BaseSeleniumTest
 
         $this->esperarUrlContiene('/mi-cuenta');
         $this->assertLaPaginaContiene($nombre);
+        $this->visitar('/mi-cuenta/perfil');
         $this->assertLaPaginaContiene($correo);
     }
 
